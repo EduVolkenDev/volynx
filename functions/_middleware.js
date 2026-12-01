@@ -1,4 +1,5 @@
 const PLATFORM_HOSTS = new Set([
+  "volynx.eduardovolken.com",
   "volynx.world",
   "www.volynx.world",
   "daily.volynx.world",
