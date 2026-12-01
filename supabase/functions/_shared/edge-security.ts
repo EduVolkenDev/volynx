@@ -4,6 +4,7 @@ type JsonObject = Record<string, unknown>;
 
 const DEFAULT_ALLOWED_ORIGINS = [
   "https://volynx.world",
+  "https://volynx.eduardovolken.com",
   "https://www.volynx.world",
   "https://daily.volynx.world",
   "https://cvitae.volynx.world",
