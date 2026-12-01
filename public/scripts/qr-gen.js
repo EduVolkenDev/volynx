@@ -99,7 +99,7 @@ function makeGradient(c1, c2) {
 }
 
 function buildConfig() {
-  const data = getVal("text") || "https://volynx.world";
+  const data = getVal("text") || "https://volynx.eduardovolken.com";
   const size = safeNumber(getVal("size"), 320);
 
   const dotsType = getVal("dotsType") || "rounded";

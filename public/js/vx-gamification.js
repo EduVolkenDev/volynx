@@ -143,10 +143,10 @@ window.VxGame = (function () {
 
     if (bal === 0 && !_lowBalanceShown) {
       _lowBalanceShown = true;
-      showToast(t('zeroBalance'), 'warning', 8000, { label: t('recharge'), href: 'https://volynx.world/pricing/#tokens' });
+      showToast(t('zeroBalance'), 'warning', 8000, { label: t('recharge'), href: 'https://volynx.eduardovolken.com/pricing/#tokens' });
     } else if (bal > 0 && bal <= 3 && !_lowBalanceShown) {
       _lowBalanceShown = true;
-      showToast(t('lowBalance', { n: bal }), 'warning', 7000, { label: t('recharge'), href: 'https://volynx.world/pricing/#tokens' });
+      showToast(t('lowBalance', { n: bal }), 'warning', 7000, { label: t('recharge'), href: 'https://volynx.eduardovolken.com/pricing/#tokens' });
     } else if (bal > 5) {
       _lowBalanceShown = false;
     }

@@ -2,7 +2,7 @@
 (function () {
   "use strict";
 
-  const DEFAULT_DATA = "https://volynx.world";
+  const DEFAULT_DATA = "https://volynx.eduardovolken.com";
   const QRGEN_STORAGE_KEY = "volynx_qrgen_projects_v1";
   const USAGE_STORAGE_KEY = "volynx_qrgen_exports_v1";
   const FREE_EXPORT_LIMIT = 3;
@@ -14,7 +14,7 @@
   const USER_PROFILE_PATH = "/profile/";
   const ADMIN_HOME_PATH = "/admin/codes/";
   const ADMIN_QR_MANAGER_PATH = "/admin/codes/?tab=qr";
-  const QR_HOST = "https://qr.volynx.world";
+  const QR_HOST = "https://qr.eduardovolken.com";
   const SLUG_ALPHABET = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
   const SLUG_LEN = 7;
   const MAX_COLLISION_RETRIES = 3;

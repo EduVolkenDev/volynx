@@ -377,7 +377,7 @@ window.VxRenderer = (function () {
 
     // Powered by badge (removed for Pro users via publish pipeline)
     html += '<footer style="text-align:center;padding:32px 0;border-top:1px solid var(--vx-line);font-size:.75rem;color:var(--vx-muted);">';
-    html += 'Built with <a href="https://volynx.world" style="color:var(--vx-primary);font-weight:600;" target="_blank" rel="noopener">VOLYNX</a>';
+    html += 'Built with <a href="https://volynx.eduardovolken.com" style="color:var(--vx-primary);font-weight:600;" target="_blank" rel="noopener">VOLYNX</a>';
     html += '</footer>';
 
     html += '</body></html>';

@@ -5,7 +5,7 @@
   var STORAGE_KEY = 'volynx_continuity_v1';
   var ACCESS_TOKEN_KEY = 'volynx_access_token';
   var MAX_LOCAL_ITEMS = 20;
-  var TRUSTED_ORIGINS = ['https://volynx.world', 'https://cvitae.volynx.world', 'https://daily.volynx.world'];
+  var TRUSTED_ORIGINS = ['https://volynx.eduardovolken.com', 'https://cvitae.eduardovolken.com', 'https://daily.eduardovolken.com'];
   var ALLOWED_STATUSES = ['active', 'draft', 'in_progress', 'completed', 'published', 'paused'];
   var configPromise = null;
   var syncPromise = null;
@@ -54,6 +54,7 @@
 
   function safeOrigin(value) {
     var origin = safeText(value || window.location.origin, 120).replace(/\/$/, '');
+    origin = ({ 'https://volynx.world': 'https://volynx.eduardovolken.com', 'https://daily.volynx.world': 'https://daily.eduardovolken.com', 'https://cvitae.volynx.world': 'https://cvitae.eduardovolken.com' })[origin] || origin;
     if (TRUSTED_ORIGINS.indexOf(origin) >= 0) return origin;
     if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return origin;
     return window.location.origin;
@@ -231,7 +232,7 @@
           resource_key: row.resource_key,
           title: row.title,
           detail: row.detail,
-          origin: TRUSTED_ORIGINS.indexOf(row.origin) >= 0 ? row.origin : 'https://volynx.world',
+          origin: safeOrigin(row.origin),
           path: row.path,
           action_label: row.action_label,
           status: row.status,
@@ -279,7 +280,7 @@
         resourceKey: 'workspace',
         title: 'CVitae',
         detail: lang ? 'Continue seu curriculo do ponto em que parou.' : 'Continue your CV from where you left off.',
-        origin: 'https://cvitae.volynx.world',
+        origin: 'https://cvitae.eduardovolken.com',
         path: path + window.location.search + window.location.hash,
         actionLabel: lang ? 'Continuar curriculo' : 'Continue CV',
         status: 'in_progress'

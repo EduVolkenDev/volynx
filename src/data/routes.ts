@@ -118,8 +118,8 @@ export const ROUTES = {
   disclaimer: "/disclaimer/",
 
   // ── Ecosystem (subdomains) ────────────
-  cvitae: "https://cvitae.volynx.world",
-  daily: "https://daily.volynx.world",
+  cvitae: "https://cvitae.eduardovolken.com",
+  daily: "https://daily.eduardovolken.com",
 
   // ── External ──────────────────────────
   email: "mailto:hello@volynx.world",

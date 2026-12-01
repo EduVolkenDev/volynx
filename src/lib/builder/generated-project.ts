@@ -39,7 +39,7 @@ export function finalizeGeneratedProject(data: any, presetId: string, primaryHre
     const hash = link.href.startsWith("#") ? link.href.slice(1) : null;
     if (hash && !used.has(hash) && fallback[hash]) link.href = fallback[hash];
     if (/^\/(?:products\/(?:landing-express|saas-landing-system|agency-launch-kit|portfolio-pro-kit)\/?|pricing\/?)$/.test(link.href)) {
-      link.href = new URL(link.href, "https://volynx.world").href;
+      link.href = new URL(link.href, "https://volynx.eduardovolken.com").href;
     }
   }
   for (const section of sections) {
