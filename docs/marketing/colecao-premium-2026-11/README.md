@@ -11,7 +11,7 @@ roteiros, dataset da demo, scripts e links.
 | Caminho | O que é |
 |---|---|
 | `PLANO-DE-PUBLICACAO-30-DIAS.md` | Calendário de 4 semanas por conta e canal, com regra de decisão por funil. |
-| `links.csv` | 49 peças × 6 canais, todas com UTM. Peça 38 excluída. |
+| `links.csv` | 203 links com UTM para 49 peças. Os seis canais têm colunas próprias, preenchidas conforme a marca de cada peça. Peça 38 excluída. |
 | `gerar-links.mjs` | Regenera `links.csv` a partir do `posts.json`. |
 | `ROTEIRO-DEMO-PROPERTYFLOW.md` | Roteiro de 60s com VO, storyboard e cortes de 30s/15s/LinkedIn. |
 | `shotlist.csv` | Os 14 planos da demo, 60s exatos. |
