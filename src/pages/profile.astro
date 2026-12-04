@@ -285,52 +285,61 @@ const BD_AVATARS = AVATAR_CATALOG.filter((a) => a.bdOnly);
 						<span class="i18n-pt">Abrir Lab</span>
 					</a>
 				</div>
-				<div class="lab-profile__summary" data-lab-summary></div>
-				<div class="lab-memory-toolbar" data-lab-memory-toolbar>
-					<label class="lab-memory-search">
-						<span data-i18n="profile.memory_search">Search saved Lab work</span>
-						<input type="search" data-lab-memory-search placeholder="Search projects, presets, and responses" data-i18n-placeholder="profile.memory_search_ph" autocomplete="off" />
-					</label>
-					<div class="lab-memory-filters" aria-label="Saved Lab work filters">
-						<button type="button" class="is-active" data-lab-memory-filter="all" data-i18n="profile.memory_all">All</button>
-						<button type="button" data-lab-memory-filter="pinned" data-i18n="profile.memory_pinned">Pinned</button>
-						<button type="button" data-lab-memory-filter="presets" data-i18n="profile.memory_presets">Presets</button>
-						<button type="button" data-lab-memory-filter="projects" data-i18n="profile.memory_projects">Projects</button>
-						<button type="button" data-lab-memory-filter="responses" data-i18n="profile.memory_responses">Responses</button>
+				<details class="lab-profile__disclosure">
+					<summary>
+						<span class="lab-profile__show"><span class="i18n-en">View Lab history</span><span class="i18n-pt">Ver histórico do Lab</span></span>
+						<span class="lab-profile__hide"><span class="i18n-en">Hide Lab history</span><span class="i18n-pt">Ocultar histórico do Lab</span></span>
+						<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg>
+					</summary>
+					<div class="lab-profile__content">
+						<div class="lab-profile__summary" data-lab-summary></div>
+						<div class="lab-memory-toolbar" data-lab-memory-toolbar>
+							<label class="lab-memory-search">
+								<span data-i18n="profile.memory_search">Search saved Lab work</span>
+								<input type="search" data-lab-memory-search placeholder="Search projects, presets, and responses" data-i18n-placeholder="profile.memory_search_ph" autocomplete="off" />
+							</label>
+							<div class="lab-memory-filters" aria-label="Saved Lab work filters">
+								<button type="button" class="is-active" data-lab-memory-filter="all" data-i18n="profile.memory_all">All</button>
+								<button type="button" data-lab-memory-filter="pinned" data-i18n="profile.memory_pinned">Pinned</button>
+								<button type="button" data-lab-memory-filter="presets" data-i18n="profile.memory_presets">Presets</button>
+								<button type="button" data-lab-memory-filter="projects" data-i18n="profile.memory_projects">Projects</button>
+								<button type="button" data-lab-memory-filter="responses" data-i18n="profile.memory_responses">Responses</button>
+							</div>
+							<span class="lab-memory-status" data-lab-memory-status aria-live="polite"></span>
+						</div>
+						<div class="lab-memory-list" data-lab-memory-list></div>
+						<div class="lab-profile__grid">
+							<div>
+								<strong class="lab-profile__heading">
+									<span class="i18n-en">Recent activity</span>
+									<span class="i18n-pt">Atividade recente</span>
+								</strong>
+								<div class="lab-profile__list" data-lab-history></div>
+							</div>
+							<div>
+								<strong class="lab-profile__heading">
+									<span class="i18n-en">Saved presets</span>
+									<span class="i18n-pt">Presets salvos</span>
+								</strong>
+								<div class="lab-profile__list" data-lab-presets></div>
+							</div>
+							<div>
+								<strong class="lab-profile__heading">
+									<span class="i18n-en">QRGen projects</span>
+									<span class="i18n-pt">Projetos QRGen</span>
+								</strong>
+								<div class="lab-profile__list" data-qr-projects></div>
+							</div>
+							<div>
+								<strong class="lab-profile__heading">
+									<span class="i18n-en">Lumina responses</span>
+									<span class="i18n-pt">Respostas Lumina</span>
+								</strong>
+								<div class="lab-profile__list" data-lumina-responses></div>
+							</div>
+						</div>
 					</div>
-					<span class="lab-memory-status" data-lab-memory-status aria-live="polite"></span>
-				</div>
-				<div class="lab-memory-list" data-lab-memory-list></div>
-				<div class="lab-profile__grid">
-					<div>
-						<strong class="lab-profile__heading">
-							<span class="i18n-en">Recent activity</span>
-							<span class="i18n-pt">Atividade recente</span>
-						</strong>
-						<div class="lab-profile__list" data-lab-history></div>
-					</div>
-					<div>
-						<strong class="lab-profile__heading">
-							<span class="i18n-en">Saved presets</span>
-							<span class="i18n-pt">Presets salvos</span>
-						</strong>
-						<div class="lab-profile__list" data-lab-presets></div>
-					</div>
-					<div>
-						<strong class="lab-profile__heading">
-							<span class="i18n-en">QRGen projects</span>
-							<span class="i18n-pt">Projetos QRGen</span>
-						</strong>
-						<div class="lab-profile__list" data-qr-projects></div>
-					</div>
-					<div>
-						<strong class="lab-profile__heading">
-							<span class="i18n-en">Lumina responses</span>
-							<span class="i18n-pt">Respostas Lumina</span>
-						</strong>
-						<div class="lab-profile__list" data-lumina-responses></div>
-					</div>
-				</div>
+				</details>
 			</section>
 
 			<section id="editPanel" class="glass-section">
@@ -2495,6 +2504,30 @@ const BD_AVATARS = AVATAR_CATALOG.filter((a) => a.bdOnly);
 	.lab-profile-summary-card--cta strong {
 		color: #f8e9c1;
 	}
+	.lab-profile__disclosure > summary {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		min-height: 48px;
+		padding: 12px 16px;
+		border: 1px solid rgba(255,255,255,.12);
+		border-radius: 12px;
+		background: rgba(255,255,255,.035);
+		font-size: 1rem;
+		font-weight: 600;
+		list-style: none;
+		cursor: pointer;
+	}
+	.lab-profile__disclosure > summary::-webkit-details-marker { display: none; }
+	.lab-profile__disclosure > summary:hover { background: rgba(255,255,255,.07); }
+	.lab-profile__disclosure > summary:focus-visible { outline: 2px solid #7df9ff; outline-offset: 4px; }
+	.lab-profile__disclosure > summary svg { flex-shrink: 0; }
+	.lab-profile__hide { display: none; }
+	.lab-profile__disclosure[open] > summary .lab-profile__show { display: none; }
+	.lab-profile__disclosure[open] > summary .lab-profile__hide { display: inline; }
+	.lab-profile__disclosure[open] > summary svg { transform: rotate(180deg); }
+	.lab-profile__content { padding-top: 16px; }
 	.lab-profile__grid {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
