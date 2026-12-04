@@ -1234,19 +1234,10 @@ const pageDescription = "Browse curated VOLYNX icon packs, preview every collect
       icons_pack_hyper: ICON_PACK_PRICES.hyper,
     } as const;
 
-    // Mirrors scripts/stripe-catalog-setup.ts (amounts in cents)
+    // Mirrors the current offers in scripts/stripe-catalog-reconcile.mjs.
     const ICON_MONEY_CENTS: Record<string, { gbp: number; eur: number; brl: number }> = {
       icons_single_budget:   { gbp: 80,   eur: 95,   brl: 550   },
       icons_single_standard: { gbp: 140,  eur: 160,  brl: 990   },
-      icons_single_premium:  { gbp: 220,  eur: 260,  brl: 1490  },
-      icons_single_hyper:    { gbp: 590,  eur: 690,  brl: 3990  },
-      icons_pack_mixed:      { gbp: 520,  eur: 600,  brl: 3490  },
-      icons_pack_premium:    { gbp: 1120, eur: 1300, brl: 7490  },
-      icons_pack_hyper:      { gbp: 3700, eur: 4300, brl: 24900 },
-    };
-    // Keep the legacy table shape above for old saved purchase records; the
-    // commercial matrix below is the current source for new storefront prices.
-    Object.assign(ICON_MONEY_CENTS, {
       icons_single_curated: { gbp: 190, eur: 220, brl: 1290 },
       icons_single_premium: { gbp: 290, eur: 340, brl: 1990 },
       icons_single_signature: { gbp: 390, eur: 460, brl: 2490 },
@@ -1256,7 +1247,8 @@ const pageDescription = "Browse curated VOLYNX icon packs, preview every collect
       icons_pack_curated: { gbp: 990, eur: 1190, brl: 5990 },
       icons_pack_premium: { gbp: 1490, eur: 1790, brl: 8990 },
       icons_pack_signature: { gbp: 1990, eur: 2390, brl: 11990 },
-    });
+      icons_pack_hyper: { gbp: 3700, eur: 4300, brl: 24900 },
+    };
 
     function localizedMoney(lookup: string | undefined | null) {
       if (!lookup) return "";
@@ -1477,11 +1469,15 @@ const pageDescription = "Browse curated VOLYNX icon packs, preview every collect
           }),
         });
         const data = await res.json();
-        if (data.url) {
-          window.location.href = data.url;
-          return;
+        if (!res.ok || typeof data?.url !== "string" || !data.url) {
+          throw new Error(data?.error || data?.message || "Checkout failed.");
         }
-        throw new Error(data.error || data.message || "Checkout failed.");
+        const checkoutUrl = new URL(data.url);
+        if (checkoutUrl.protocol !== "https:" || checkoutUrl.hostname !== "checkout.stripe.com" ||
+            checkoutUrl.username || checkoutUrl.password) {
+          throw new Error(storeLang() === "pt" ? "Endereço de checkout inválido." : "Invalid checkout address.");
+        }
+        window.location.href = checkoutUrl.href;
       } catch (e) {
         console.error("[icons-store] checkout failed:", e);
         showNotification(e instanceof Error ? e.message : "Checkout failed.");
