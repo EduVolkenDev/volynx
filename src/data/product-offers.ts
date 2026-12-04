@@ -64,6 +64,10 @@ function formatOfferAmount(amount: number, currency: OfferCurrency) {
   }).format(amount / 100).replace(/\u00a0/g, "");
 }
 
+export function productOfferAmount(lookup: string, currency: OfferCurrency): number | null {
+  return offerCatalogAmounts[lookup]?.[currency] ?? null;
+}
+
 export function productOfferPriceLabels(lookup: string): OfferPriceLabels | null {
   const amounts = offerCatalogAmounts[lookup];
   if (!amounts) return null;
