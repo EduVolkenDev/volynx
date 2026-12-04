@@ -80,7 +80,7 @@ const firstLesson = DEVJOURNEY_LESSONS[0];
         <strong id="djlMobileLesson">{firstLesson.id}</strong>
       </div>
       {DEVJOURNEY_LESSONS.map((lesson, index) => (
-        <article class:list={["djl-lesson-panel", index !== 0 && "is-hidden"]} data-lesson-panel={lesson.id} data-tier-required={lesson.tier !== "social" ? lesson.tier : undefined}>
+        <article class:list={["djl-lesson-panel", index !== 0 && "is-hidden", lesson.tier !== "social" && "djl-is-locked"]} data-lesson-panel={lesson.id} data-tier-required={lesson.tier !== "social" ? lesson.tier : undefined}>
           <header class="djl-lesson-head">
             <div>
               <div class="djl-lesson-kicker"><span>{lesson.id}</span><span aria-hidden="true">·</span><span><span class="i18n-en">{lesson.kindEn}</span><span class="i18n-pt">{lesson.kindPt}</span></span></div>
@@ -186,7 +186,6 @@ const firstLesson = DEVJOURNEY_LESSONS[0];
     var progressEndpoint = 'https://zdmpzrderifgqmqivjoy.supabase.co/functions/v1/devjourney-progress';
     var serverPrefix = 'lesson-';
     var currentLessonKey = 'volynx_devjourney_current_lesson';
-    var total = completeButtons.length;
     var completed = {};
     var knownLessons = {};
     var userOpenedLesson = false;
@@ -248,14 +247,18 @@ const firstLesson = DEVJOURNEY_LESSONS[0];
         var requestedLesson = new URLSearchParams(window.location.search).get('lesson') || '';
         if (knownLessons[requestedLesson]) savedLesson = requestedLesson;
       } catch (_) {}
-      var firstIncomplete = completeButtons.find(function (button) {
-        return !completed[button.getAttribute('data-complete-lesson')];
-      });
-      var firstIncompleteId = firstIncomplete && firstIncomplete.getAttribute('data-complete-lesson');
-      var startLesson = savedLesson && knownLessons[savedLesson] && !completed[savedLesson]
+      var available = availableLessonIds();
+      var savedIsAvailable = available.includes(savedLesson);
+      var startLesson = savedIsAvailable && !completed[savedLesson]
         ? savedLesson
-        : firstIncompleteId;
-      if (startLesson) openLesson(startLesson);
+        : available.find(function (id) { return !completed[id]; })
+          || (savedIsAvailable ? savedLesson : available[available.length - 1]);
+      if (startLesson) openLesson(startLesson, !savedLesson || savedIsAvailable);
+    }
+
+    function availableLessonIds() {
+      return panels.filter(function (panel) { return !panel.classList.contains('djl-is-locked'); })
+        .map(function (panel) { return panel.getAttribute('data-lesson-panel'); });
     }
 
     function loadServerProgress() {
@@ -301,13 +304,15 @@ const firstLesson = DEVJOURNEY_LESSONS[0];
     }
 
     function updateProgress() {
-      var count = Object.keys(completed).filter(function (id) { return completed[id]; }).length;
+      var available = availableLessonIds();
+      var count = available.filter(function (id) { return completed[id]; }).length;
+      var total = available.length;
       var percent = total ? Math.round((count / total) * 100) : 0;
       if (progressValue) progressValue.textContent = percent + '%';
       if (progressBar) progressBar.style.width = percent + '%';
       if (progressMeta) progressMeta.textContent = count + ' / ' + total;
-      var currentLesson = '';
-      try { currentLesson = localStorage.getItem(currentLessonKey) || ''; } catch (_) {}
+      var active = panels.find(function (panel) { return !panel.classList.contains('is-hidden'); });
+      var currentLesson = active?.getAttribute('data-lesson-panel') || '';
       window.VxContinuity?.record?.({
         surface: 'dev-journey',
         resourceKey: 'lessons',
@@ -340,20 +345,12 @@ const firstLesson = DEVJOURNEY_LESSONS[0];
       updateProgress();
     }
 
-    function openLesson(id) {
+    function openLesson(id, persist) {
       var target = panels.find(function (panel) { return panel.getAttribute('data-lesson-panel') === id; });
-      if (!target || target.hasAttribute('data-tier-required') && target.classList.contains('djl-is-locked')) return;
-      try { localStorage.setItem(currentLessonKey, id); } catch (_) {}
-      window.VxContinuity?.record?.({
-        surface: 'dev-journey',
-        resourceKey: 'lessons',
-        title: 'Dev Journey',
-        detail: 'Current lesson: ' + id,
-        path: '/dev-journey/student/?lesson=' + encodeURIComponent(id),
-        actionLabel: 'Continue learning',
-        status: 'in_progress',
-        metadata: { currentLesson: id }
-      });
+      if (!target || target.classList.contains('djl-is-locked')) return;
+      if (persist !== false) {
+        try { localStorage.setItem(currentLessonKey, id); } catch (_) {}
+      }
       panels.forEach(function (panel) { panel.classList.toggle('is-hidden', panel !== target); });
       navItems.forEach(function (item) {
         var active = item.getAttribute('data-lesson-id') === id;
@@ -361,6 +358,7 @@ const firstLesson = DEVJOURNEY_LESSONS[0];
         if (active) item.setAttribute('aria-current', 'step'); else item.removeAttribute('aria-current');
       });
       if (mobileLesson) mobileLesson.textContent = id;
+      updateProgress();
     }
 
     navItems.forEach(function (item) {
@@ -383,6 +381,7 @@ const firstLesson = DEVJOURNEY_LESSONS[0];
     });
     completeButtons.forEach(function (button) {
       button.addEventListener('click', function () {
+        if (button.closest('.djl-is-locked')) return;
         var id = button.getAttribute('data-complete-lesson');
         completed[id] = !completed[id];
         save();
@@ -411,6 +410,9 @@ const firstLesson = DEVJOURNEY_LESSONS[0];
         var lock = node.querySelector('.djl-lock');
         if (lock) lock.hidden = allowed;
       });
+      var active = panels.find(function (panel) { return !panel.classList.contains('is-hidden'); });
+      if (!userOpenedLesson || active?.classList.contains('djl-is-locked')) restoreLesson();
+      paintCompletion();
     });
   })();
 </script>
