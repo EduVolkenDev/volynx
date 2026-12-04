@@ -334,7 +334,7 @@ window.VxTokens = (function () {
     // Determine base URL for pricing (cross-subdomain aware)
     var pricingHref = (window.location.hostname === 'volynx.world')
       ? '/recarregar/'
-      : 'https://volynx.eduardovolken.com/recarregar/';
+      : 'https://volynx.world/recarregar/';
 
     var overlay = document.createElement('div');
     overlay.id = 'vxTokenModal';

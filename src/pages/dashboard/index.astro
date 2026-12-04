@@ -143,9 +143,9 @@ const title = "Dashboard — VOLYNX";
   }
   function safeResumeUrl(item: Continuity) {
     const path = safeResumePath(item.path);
-    const storedOrigin = String(item.origin || "https://volynx.eduardovolken.com").replace(/\/$/, "");
-    const origin = ({ "https://daily.volynx.world": "https://daily.eduardovolken.com", "https://cvitae.volynx.world": "https://cvitae.eduardovolken.com" } as Record<string, string>)[storedOrigin] || storedOrigin;
-    if (origin === "https://cvitae.eduardovolken.com" || origin === "https://daily.eduardovolken.com") return `${origin}${path}`;
+    const storedOrigin = String(item.origin || "https://volynx.world").replace(/\/$/, "");
+    const origin = ({ "https://daily.eduardovolken.com": "https://daily.volynx.world", "https://cvitae.eduardovolken.com": "https://cvitae.volynx.world" } as Record<string, string>)[storedOrigin] || storedOrigin;
+    if (origin === "https://cvitae.volynx.world" || origin === "https://daily.volynx.world") return `${origin}${path}`;
     return path;
   }
   function continuityIdentity(item: Continuity) { return `${item.surface}:${item.resource_key}`; }
@@ -156,7 +156,7 @@ const title = "Dashboard — VOLYNX";
       resource_key: project.id,
       title: project.name || "Projeto do Builder",
       detail: project.status === "published" ? "Site publicado e pronto para evoluir." : "Rascunho salvo e pronto para continuar.",
-      origin: "https://volynx.eduardovolken.com",
+      origin: "https://volynx.world",
       path: `/builder/?project=${encodeURIComponent(project.id)}`,
       action_label: "Continuar editando",
       status: project.status === "published" ? "published" : "draft",

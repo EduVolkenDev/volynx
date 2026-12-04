@@ -7,7 +7,7 @@
  *   2. Logged in → fetch quota (count of active|paused|grace QRs + plan limit), show form
  *   3. User enters destination URL + optional label, clicks Create
  *   4. Generate 7-char base62 slug, POST to qr_codes via Postgrest (RLS + trigger enforce)
- *   5. On success, set #text.value to "https://qr.eduardovolken.com/<slug>" and call window.VxQRGen.generateQR()
+ *   5. On success, set #text.value to "https://qr.volynx.world/<slug>" and call window.VxQRGen.generateQR()
  *   6. On UNIQUE collision, retry up to 3 times with new slug
  */
 
@@ -16,7 +16,7 @@
 
   const SLUG_ALPHABET = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
   const SLUG_LEN = 7;
-  const QR_HOST = "https://qr.eduardovolken.com";
+  const QR_HOST = "https://qr.volynx.world";
   const MAX_COLLISION_RETRIES = 3;
 
   const PLAN_LIMITS = {

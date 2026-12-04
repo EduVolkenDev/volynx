@@ -7,7 +7,7 @@
 (function () {
   "use strict";
 
-  const QR_HOST = "https://qr.eduardovolken.com";
+  const QR_HOST = "https://qr.volynx.world";
   const ADMIN_QR_MANAGER_PATH = "/admin/codes/?tab=qr";
   const ADMIN_EMAIL_ALLOWLIST = ["edupelomundo13@gmail.com"];
 

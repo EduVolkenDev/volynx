@@ -4,7 +4,7 @@ import { defineConfig } from 'astro/config';
 import wasm from 'vite-plugin-wasm';
 
 export default defineConfig({
-  site: 'https://volynx.eduardovolken.com',
+  site: 'https://volynx.world',
   base: '/',
   output: 'static',
   vite: {

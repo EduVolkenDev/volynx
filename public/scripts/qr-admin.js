@@ -5,7 +5,7 @@
 (function () {
   "use strict";
 
-  const QR_HOST = "https://qr.eduardovolken.com";
+  const QR_HOST = "https://qr.volynx.world";
   const STATUS = ["active", "paused", "grace", "expired", "admin_blocked"];
 
   let cfg = null;

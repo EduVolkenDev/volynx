@@ -1935,7 +1935,7 @@ section{padding:40px 0;border-bottom:1px solid rgba(231,238,247,.08)}</style>
 <p class="badge">${slug}.volynx.world</p>
 <h1>${currentProject.name}</h1>
 <p>This site was built with VOLYNX Builder. Edit the builder_data.json to customize.</p>
-<p>To publish: use the VOLYNX Builder at <a href="https://volynx.eduardovolken.com/builder/" style="color:#7DD3FC">volynx.eduardovolken.com/builder</a></p>
+<p>To publish: use the VOLYNX Builder at <a href="https://volynx.world/builder/" style="color:#7DD3FC">volynx.world/builder</a></p>
 </body></html>`;
 
         // Create ZIP with JSZip (or fallback to JSON download)
@@ -1946,7 +1946,7 @@ section{padding:40px 0;border-bottom:1px solid rgba(231,238,247,.08)}</style>
           const zip = new JSZip();
           zip.file("builder_data.json", jsonStr);
           zip.file("index.html", htmlContent);
-          zip.file("README.txt", `VOLYNX Builder Export\n\nProject: ${currentProject.name}\nSlug: ${slug}\nExported: ${new Date().toISOString()}\n\nFiles:\n- builder_data.json → your site configuration (edit this)\n- index.html → basic preview\n\nTo publish your site:\n1. Go to https://volynx.eduardovolken.com/builder/\n2. Import or paste the builder_data.json\n3. Click Publish\n\nYour site will be live at: https://${slug}.volynx.world/\n`);
+          zip.file("README.txt", `VOLYNX Builder Export\n\nProject: ${currentProject.name}\nSlug: ${slug}\nExported: ${new Date().toISOString()}\n\nFiles:\n- builder_data.json → your site configuration (edit this)\n- index.html → basic preview\n\nTo publish your site:\n1. Go to https://volynx.world/builder/\n2. Import or paste the builder_data.json\n3. Click Publish\n\nYour site will be live at: https://${slug}.volynx.world/\n`);
           const zipBlob = await zip.generateAsync({ type: "blob" });
           const a = document.createElement("a");
           a.href = URL.createObjectURL(zipBlob);
@@ -2143,7 +2143,7 @@ section{padding:40px 0;border-bottom:1px solid rgba(231,238,247,.08)}</style>
         if (err?.name === "AbortError") {
           setStatus(tr("builder.status.publish_timeout", "Publishing timed out. The service may be starting. Try again in 30 seconds."));
         } else {
-          setStatus(tr("builder.status.publish_unreachable", "Cannot reach the publishing service. Confirm that api.eduardovolken.com is configured."));
+          setStatus(tr("builder.status.publish_unreachable", "Cannot reach the publishing service. Confirm that api.volynx.world is configured."));
           log("publish error: " + (err?.message || err));
         }
       }

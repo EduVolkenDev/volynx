@@ -1,5 +1,7 @@
 # VOLYNX domain migration — 2026-12-01
 
+Historical migration record. On 2026-12-04 the user restored volynx.world and its original subdomains as official URLs. See domain-restoration-2026-12-04.md. The eduardovolken.com service aliases remain active.
+
 ## Confirmed service mapping
 
 | Service | New hostname | Existing Cloudflare target |

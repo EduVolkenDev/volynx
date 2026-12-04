@@ -17,7 +17,7 @@
  */
 
 const DEFAULT_FN_URL = "https://zdmpzrderifgqmqivjoy.supabase.co/functions/v1/qr-resolve";
-const FALLBACK_HOME = "https://volynx.eduardovolken.com/qrgen/";
+const FALLBACK_HOME = "https://volynx.world/qrgen/";
 
 export default {
   async fetch(request, env) {

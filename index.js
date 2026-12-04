@@ -31,7 +31,7 @@ dotenv.config();
 const STRIPE_KEY = process.env.STRIPE_SECRET_KEY;
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY;
-const FRONTEND_ORIGIN = process.env.FRONTEND_ORIGIN || "https://volynx.eduardovolken.com";
+const FRONTEND_ORIGIN = process.env.FRONTEND_ORIGIN || "https://volynx.world";
 
 if (!STRIPE_KEY) {
   console.error("ERROR: STRIPE_SECRET_KEY not set. Set env vars before running.");
