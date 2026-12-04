@@ -8,6 +8,7 @@ import ToolUsageCard from "../components/pricing/ToolUsageCard.astro";
 import AddonCard from "../components/pricing/AddonCard.astro";
 import PlatformAssistStrip from "../components/PlatformAssistStrip.astro";
 import CommercePrice from "../components/CommercePrice.astro";
+import { bundleSavingsLabel } from "../data/bundle-savings";
 import { sitePricing } from "../data/pricing";
 import { ROUTES, productPreviewHref } from "../data/routes";
 
@@ -402,7 +403,7 @@ const pricingAssistItems = [
       <div class="shell section-head">
         <span class="eyebrow">PropertyFlow</span>
         <h2><span class="i18n-en">PropertyFlow pricing, documented clearly.</span><span class="i18n-pt">Pricing do PropertyFlow, documentado com clareza.</span></h2>
-        <p><span class="i18n-en">Source-code product. One-time purchase. Dedicated delivery and docs flow.</span><span class="i18n-pt">Produto com código-fonte. Pagamento único. Fluxo dedicado de entrega e documentação.</span></p>
+        <p><span class="i18n-en">One-time purchase includes the hosted setup, 30 days of hosted operation and a standalone static export. From day 31, continued hosting is a separate monthly service (currently €219.90/month); you may instead use the export on other infrastructure, with its own hosting and setup costs.</span><span class="i18n-pt">A compra única inclui configuração hospedada, 30 dias de operação e export estático independente. A partir do 31º dia, continuar hospedado é um serviço mensal separado (atualmente €219,90/mês); você também pode usar o export em outra infraestrutura, com seus próprios custos de hospedagem e configuração.</span></p>
       </div>
       <div class="shell pricing-grid pricing-grid--plans pricing-grid--propertyflow" style="max-width:1240px;">
         {sitePricing.propertyFlowPackages.map((plan) => (
@@ -443,7 +444,7 @@ const pricingAssistItems = [
     <section id="guided-suites" class="page-section suite-section">
       <div class="shell section-head">
         <span class="eyebrow"><span class="i18n-en">Guided suites</span><span class="i18n-pt">Suites guiadas</span></span>
-        <h2><span class="i18n-en">Recommended product combinations without new Stripe complexity.</span><span class="i18n-pt">Combinações recomendadas sem criar complexidade nova no Stripe.</span></h2>
+        <h2><span class="i18n-en">Choose the products that fit your work.</span><span class="i18n-pt">Escolha os produtos que combinam com seu trabalho.</span></h2>
         <p><span class="i18n-en">These combinations bring complementary products together. Start with the option that fits you, then add the tools that increase its value.</span><span class="i18n-pt">Estas combinações reúnem produtos complementares. Comece pela opção que combina com você e depois adicione as ferramentas que aumentam o valor.</span></p>
       </div>
 
@@ -527,7 +528,11 @@ const pricingAssistItems = [
                   : <><span class="i18n-en">For creators</span><span class="i18n-pt">Para creators</span></>
                 }
               </span>
-              <span class="bundle-upgrade-card__saving"><span class="i18n-en">{b.savings.en}</span><span class="i18n-pt">{b.savings.pt}</span></span>
+              <span class="bundle-upgrade-card__saving">{(['GBP', 'EUR', 'BRL'] as const).map((currency) => (
+                <span class={`vx-price${currency === 'GBP' ? '' : ' vx-price--hidden'}`} data-currency={currency}>
+                  <span class="i18n-en">{bundleSavingsLabel(b.id, currency, 'en')}</span><span class="i18n-pt">{bundleSavingsLabel(b.id, currency, 'pt')}</span>
+                </span>
+              ))}</span>
             </div>
             <h3><span class="i18n-en">{b.name.en}</span><span class="i18n-pt">{b.name.pt}</span></h3>
             <p class="bundle-upgrade-card__includes"><span class="i18n-en">{b.includes.en}</span><span class="i18n-pt">{b.includes.pt}</span></p>

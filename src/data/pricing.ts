@@ -374,8 +374,8 @@ export const sitePricing = {
       id: 'pf_starter',
       name: { pt: 'PropertyFlow Starter', en: 'PropertyFlow Starter' },
       description: {
-        pt: 'Catálogo premium com código-fonte completo para lançar a presença imobiliária sem assinatura recorrente.',
-        en: 'Premium property catalogue with full source code for launching a real-estate presence without recurring fees.'
+        pt: 'Compra única com código-fonte e 30 dias de operação hospedada. Depois, escolha hospedagem mensal separada ou use o export independente em outra infraestrutura.',
+        en: 'One-time purchase with source code and 30 days of hosted operation. Then choose separate monthly hosting or use the standalone export on other infrastructure.'
       },
       image: '/assets/flow-starter.webp',
       price: { GBP: '£187', EUR: '€219', BRL: 'R$1.290' },
@@ -455,7 +455,7 @@ export const sitePricing = {
       description: { pt: 'Para power users, estúdios e operações que precisam do melhor conjunto completo.', en: 'For power users, studios, and operations that need the strongest complete setup.' },
       price: { GBP: '£82', EUR: '€96', BRL: 'R$549' },
       billing: { pt: '/mês', en: '/month' },
-      savings: { pt: 'Economize 13% vs. separado', en: 'Save 13% vs. separate' },
+      savings: { pt: 'Compare os planos incluídos', en: 'Compare included plans' },
       cta: { pt: 'Assinar Complete', en: 'Get Complete' }
     }
   ],
