@@ -38,6 +38,7 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
 
   <FaviconHead />
   <script is:inline src="/js/vx-file-metrics.js"></script>
+  <script is:inline src="/js/vx-image-safety.js"></script>
 </head>
 
 <body>
@@ -128,6 +129,11 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
               <span data-i18n="suite.quality_label">Qualidade (Compress)</span>
               <input id="quality" type="range" min="0.3" max="1" step="0.05" value="0.85" aria-label="Quality" />
               <em id="qualityVal" style="font-style:normal;font-size:12px;color:rgba(255,255,255,.68)">0.85</em>
+            </label>
+            <label class="field" id="targetSizeGroup" hidden>
+              <span data-i18n="suite.target_size_label">Tamanho máximo (KB)</span>
+              <input id="targetSize" type="number" min="1" max="20000" step="25" value="450" inputmode="numeric" aria-label="Maximum output size in kilobytes" />
+              <small data-i18n="suite.target_size_hint">A qualidade será reduzida progressivamente até caber, se possível.</small>
             </label>
           </div>
 
@@ -249,6 +255,8 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
     const ENCODE_TIMEOUT_MS = 12000;
     const MAX_RECOMMENDED_UPSCALE_PIXELS = 16_000_000;
     const MAX_LOCAL_UPSCALE_PIXELS = 36_000_000;
+    const MAX_SOURCE_PIXELS = 50_000_000;
+    const MAX_SOURCE_BYTES = 80 * 1024 * 1024;
     // License keys removed — plan is checked server-side via check-permission API
 
     function todayKey() {
@@ -400,9 +408,11 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
     const fmtEl = $("format");
     const qualityEl = $("quality");
     const qualityValEl = $("qualityVal");
+    const targetSizeEl = $("targetSize");
     const scaleGroup = $("scaleGroup");
     const formatGroup = $("formatGroup");
     const qualityGroup = $("qualityGroup");
+    const targetSizeGroup = $("targetSizeGroup");
     const bgRemoveGroup = $("bgRemoveGroup");
     const bgFormatEl = $("bgFormat");
     const bgFillEl = $("bgFill");
@@ -686,7 +696,7 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
     function updateProgressUI(pct, key) {
       if (!bgProgress || !bgProgressLabel || !bgProgressFill) return;
 
-      const safePct = Math.max(0, Math.min(100, Number.isFinite(pct) ? pct : 0));
+      const safePct = normalizeProgressPercent(pct);
       bgProgress.hidden = false;
       bgProgress.dataset.active = "true";
       bgProgressFill.style.width = `${safePct}%`;
@@ -733,6 +743,16 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
       } else {
         bgProgressLabel.textContent = t("suite.bg_progress", "Loading AI model...");
       }
+    }
+
+    // UpscalerJS normally reports a fraction (0–1), but some runtime/model
+    // combinations report a percentage instead. Keep both forms in the same
+    // 0–100 range so the scale factor (2x/3x/4x) can never become progress.
+    function normalizeProgressPercent(value) {
+      const numeric = Number(value);
+      if (!Number.isFinite(numeric)) return 0;
+      const percent = numeric >= 0 && numeric <= 1 ? numeric * 100 : numeric;
+      return Math.max(0, Math.min(100, Math.round(percent)));
     }
 
     function yieldToBrowser() {
@@ -887,11 +907,6 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
       });
     }
 
-    function smoothstep(edge0, edge1, value) {
-      const t = Math.max(0, Math.min(1, (value - edge0) / (edge1 - edge0)));
-      return t * t * (3 - 2 * t);
-    }
-
     function applyMaskWithMatteCorrection(srcImage, maskCanvas, backgroundColor) {
       const width = srcImage.naturalWidth || srcImage.width;
       const height = srcImage.naturalHeight || srcImage.height;
@@ -919,6 +934,10 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
           sourceTile.height = tileHeight;
           maskTile.width = tileWidth;
           maskTile.height = tileHeight;
+          // Resizing a canvas resets its context state. Set interpolation for
+          // every tile after resizing so the 320px mask scales smoothly.
+          maskTileCtx.imageSmoothingEnabled = true;
+          maskTileCtx.imageSmoothingQuality = "high";
           sourceTileCtx.clearRect(0, 0, tileWidth, tileHeight);
           sourceTileCtx.drawImage(srcImage, left, top, tileWidth, tileHeight, 0, 0, tileWidth, tileHeight);
           maskTileCtx.clearRect(0, 0, tileWidth, tileHeight);
@@ -935,13 +954,13 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
           const maskData = maskTileCtx.getImageData(0, 0, tileWidth, tileHeight).data;
           for (let index = 0; index < sourceData.data.length; index += 4) {
             const alpha = maskData[index + 3] / 255;
-            if (alpha < 0.08) {
+            if (alpha < 0.015) {
               sourceData.data[index + 3] = 0;
               continue;
             }
             // Recover edge RGB from the original matte before applying alpha.
             // This prevents white/black fringes around otherwise clean cutouts.
-            const safeAlpha = Math.max(alpha, 0.08);
+            const safeAlpha = Math.max(alpha, 0.02);
             for (let channel = 0; channel < 3; channel += 1) {
               const recovered = (sourceData.data[index + channel] - backgroundColor[channel] * (1 - safeAlpha)) / safeAlpha;
               sourceData.data[index + channel] = Math.max(0, Math.min(255, Math.round(recovered)));
@@ -1011,8 +1030,9 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
       }
       const range = ma - mi || 1;
 
-      // Build a gently thresholded mask at N×N. Raw min/max values contain
-      // low-confidence edge noise that otherwise becomes a visible matte halo.
+      // Keep the model's continuous alpha instead of applying a hard threshold.
+      // The soft transition is the antialiasing information needed to retain
+      // hair, curved edges and small details after the 320px mask is enlarged.
       const maskCanvas = document.createElement("canvas");
       maskCanvas.width = N;
       maskCanvas.height = N;
@@ -1021,7 +1041,7 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
       const maskImage = maskCtx.createImageData(N, N);
       for (let i = 0; i < maskData.length; i++) {
         const normalized = Math.max(0, Math.min(1, (maskData[i] - mi) / range));
-        const a = Math.round(smoothstep(0.08, 0.42, normalized) * 255);
+        const a = Math.round(normalized * 255);
         const idx = i * 4;
         maskImage.data[idx]     = 255;
         maskImage.data[idx + 1] = 255;
@@ -1053,8 +1073,8 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
       if (toolEl?.value !== "upscale" || !loadedImages.length) return 0;
       const scale = Math.max(2, parseInt(scaleEl?.value, 10) || 2);
       return loadedImages.reduce((largest, item) => {
-        const width = item?.img?.naturalWidth || item?.img?.width || 0;
-        const height = item?.img?.naturalHeight || item?.img?.height || 0;
+        const width = item?.width || 0;
+        const height = item?.height || 0;
         return Math.max(largest, width * height * scale * scale);
       }, 0);
     }
@@ -1091,14 +1111,12 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
       const scale = Math.max(2, parseInt(scaleEl?.value, 10) || 2);
       const largestPixels = getLargestRequestedOutputPixels();
       const largest = loadedImages.reduce((item, current) => {
-        const currentPixels = (current?.img?.naturalWidth || current?.img?.width || 0)
-          * (current?.img?.naturalHeight || current?.img?.height || 0);
-        const largestPixelsInList = (item?.img?.naturalWidth || item?.img?.width || 0)
-          * (item?.img?.naturalHeight || item?.img?.height || 0);
+        const currentPixels = (current?.width || 0) * (current?.height || 0);
+        const largestPixelsInList = (item?.width || 0) * (item?.height || 0);
         return currentPixels > largestPixelsInList ? current : item;
       }, loadedImages[0]);
-      const width = (largest?.img?.naturalWidth || largest?.img?.width || 0) * scale;
-      const height = (largest?.img?.naturalHeight || largest?.img?.height || 0) * scale;
+      const width = (largest?.width || 0) * scale;
+      const height = (largest?.height || 0) * scale;
 
       if (largestPixels > MAX_LOCAL_UPSCALE_PIXELS) {
         upscaleHint.dataset.tone = "critical";
@@ -1182,7 +1200,7 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
     }
 
     function updateFieldVisibility(tool) {
-      [scaleGroup, qualityGroup, formatGroup, bgRemoveGroup].forEach((group) => {
+      [scaleGroup, qualityGroup, targetSizeGroup, formatGroup, bgRemoveGroup].forEach((group) => {
         if (group) group.hidden = true;
       });
 
@@ -1192,6 +1210,7 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
         setBgProgressHidden(true);
       } else if (tool === "compress") {
         qualityGroup.hidden = false;
+        targetSizeGroup.hidden = false;
         formatGroup.hidden = false;
         if (fmtEl.value === "image/png" || fmtEl.value === "image/svg+xml") {
           fmtEl.value = "image/webp";
@@ -1286,9 +1305,15 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
 
     function imageHasTransparency(img, mimeType) {
       if (mimeType === "image/jpeg") return false;
+      // A bounded sample is enough for the alpha-safe resize decision. Reading
+      // full-resolution ImageData here can allocate hundreds of MB and freeze
+      // the browser on phone/camera images.
+      const sourceWidth = img.naturalWidth || img.width;
+      const sourceHeight = img.naturalHeight || img.height;
+      const sampleScale = Math.min(1, 512 / Math.max(sourceWidth, sourceHeight));
       const canvas = document.createElement("canvas");
-      canvas.width = img.naturalWidth || img.width;
-      canvas.height = img.naturalHeight || img.height;
+      canvas.width = Math.max(1, Math.round(sourceWidth * sampleScale));
+      canvas.height = Math.max(1, Math.round(sourceHeight * sampleScale));
       const ctx = canvas.getContext("2d", { willReadFrequently: true });
       if (!ctx) return true; // A safe resize is preferable when alpha cannot be inspected.
       try {
@@ -1308,34 +1333,57 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
 
       loadedImages = [];
       resetPreview();
+      runBtn.disabled = true;
 
       if (!validFiles.length) {
         labNotify("No valid images", t("suite.alert_no_valid", "Select a PNG, JPG, WebP or another browser-readable image."));
         return;
       }
 
-      runBtn.disabled = true;
+      const oversizedFiles = files.filter((file) => file && file.size > MAX_SOURCE_BYTES);
+      if (oversizedFiles.length) {
+        labNotify(
+          "Image too large for local processing",
+          `Choose files below ${formatBytesLabel(MAX_SOURCE_BYTES)}. This protects the browser from exhausting memory.`,
+          "warn"
+        );
+      }
+      const boundedFiles = validFiles.filter((file) => file.size <= MAX_SOURCE_BYTES);
+      if (!boundedFiles.length) return;
+
       setDropMessage(copy("suite.drop_loading", "Loading {files}...", {
-        files: fileCountLabel(validFiles.length),
+        files: fileCountLabel(boundedFiles.length),
       }));
 
-      for (const file of validFiles) {
-        const img = await fileToImage(file);
+      for (const file of boundedFiles) {
+        const dimensions = await window.VxImageSafety?.inspectDimensions(file);
+        if (dimensions && dimensions.width * dimensions.height > MAX_SOURCE_PIXELS) {
+          labNotify(
+            "Image dimensions too large",
+            `${file.name} exceeds the safe local limit of ${formatMegapixels(MAX_SOURCE_PIXELS)}. Choose a smaller image or resize it first.`,
+            "warn"
+          );
+          continue;
+        }
         loadedImages.push({
           file,
-          img,
-          hasTransparency: imageHasTransparency(img, file.type),
+          width: dimensions?.width || 0,
+          height: dimensions?.height || 0,
+          // Transparency is inspected only when a file enters the processing
+          // queue. Keeping decoded Image objects here made 100+ file batches
+          // retain every full-resolution bitmap in memory before work began.
+          hasTransparency: null,
           baseName: file.name.replace(/\.[^/.]+$/, "")
         });
       }
       if (window.VxLab) {
-        VxLab.recordEvent("image-suite", "upload", `${validFiles.length} file(s) selected`);
+        VxLab.recordEvent("image-suite", "upload", `${loadedImages.length} file(s) selected`);
       }
 
-      const totalBytes = validFiles.reduce((sum, file) => sum + file.size, 0);
-      origMeta.textContent = `${fileCountLabel(validFiles.length)} • ${formatBytesLabel(totalBytes)}`;
+      const totalBytes = loadedImages.reduce((sum, item) => sum + item.file.size, 0);
+      origMeta.textContent = `${fileCountLabel(loadedImages.length)} • ${formatBytesLabel(totalBytes)}`;
       setDropMessage(copy("suite.drop_ready", "{files} ready to process", {
-        files: fileCountLabel(validFiles.length),
+        files: fileCountLabel(loadedImages.length),
       }));
       updateUpscaleHint();
       checkFmtHint();
@@ -1387,13 +1435,17 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
         setDropMessage(t("suite.ai_upscaling_start", "AI enhancement started..."));
         updateProgressUI(0, 'upscale');
         await yieldToBrowser();
+        let lastProgress = 0;
         const base64 = await upscaler.upscale(img, {
           output: 'base64',
           patchSize: 64,
           padding: 4,
           progress: (pct) => {
-            const p = Math.round(pct * 100);
-            setDropMessage(`AI upscaling… ${p}%`);
+            // Progress is independent from the requested output scale. Never
+            // derive it from targetScale: 2x is not the same thing as 200%.
+            const p = Math.max(lastProgress, normalizeProgressPercent(pct));
+            lastProgress = p;
+            setDropMessage(copy("suite.ai_upscaling_progress", "AI upscaling… {pct}%", { pct: p }));
             updateProgressUI(p, 'upscale');
           }
         });
@@ -1504,7 +1556,14 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
       return [...new Set(candidates)];
     }
 
-    async function encodeCompression(canvas, mime, quality, inputBytes) {
+    function compressionTargetBytes() {
+      const enteredKb = Number.parseInt(targetSizeEl?.value || "450", 10);
+      const targetKb = Number.isFinite(enteredKb) ? Math.max(1, Math.min(20000, enteredKb)) : 450;
+      if (targetSizeEl) targetSizeEl.value = String(targetKb);
+      return targetKb * 1024;
+    }
+
+    async function encodeCompression(canvas, mime, quality, targetBytes) {
       const lossyMime = mime === "image/webp" || mime === "image/jpeg";
       const candidates = lossyMime ? compressionQualityCandidates(quality) : [quality];
       let smallest = null;
@@ -1521,13 +1580,13 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
           smallest = result;
         }
 
-        // Stop at the first effective result so we preserve as much quality
-        // as possible instead of blindly selecting the smallest encode.
-        if (encoded.blob.size < inputBytes) return result;
+        // Candidates are tried from highest to lowest quality. Stop at the
+        // first one that satisfies the target, not merely any saving.
+        if (encoded.blob.size <= targetBytes) return { ...result, targetReached: true };
         if (!lossyMime || encoded.mime !== mime) break;
       }
 
-      return smallest;
+      return smallest ? { ...smallest, targetReached: smallest.blob.size <= targetBytes } : null;
     }
 
     function encodeFallbackMessage(requestedMime, actualMime) {
@@ -1535,12 +1594,18 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
     }
 
     async function processOne(item, tool, scale, mime, quality) {
+      const img = await fileToImage(item.file);
+      item.width = img.naturalWidth || img.width;
+      item.height = img.naturalHeight || img.height;
+      item.hasTransparency = imageHasTransparency(img, item.file.type);
+
+      try {
       if (tool === "bg-remove") {
         const bgMime = bgFormatEl?.value || "image/png";
         const fillValue = bgFillEl?.value || "transparent";
         const fillColor = bgFillColorEl?.value || "#ffffff";
 
-        const cutoutCanvas = await removeBackgroundLocalToCanvas(item.img, (pct, key) => {
+        const cutoutCanvas = await removeBackgroundLocalToCanvas(img, (pct, key) => {
           updateProgressUI(pct, key);
         });
 
@@ -1567,8 +1632,8 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
           baseName: `${item.baseName}-no-bg`,
           originalFile: item.file,
           blob: finalBlob,
-          width: item.img.width,
-          height: item.img.height,
+          width: img.width,
+          height: img.height,
           inputBytes: item.file.size,
           keptOriginal: false,
           mimeType: bgMime,
@@ -1576,7 +1641,6 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
         };
       }
 
-      const img = item.img;
       const file = item.file;
       const baseName = item.baseName;
       const formatAdjustedForAlpha = tool === "upscale" && item.hasTransparency && mime === "image/jpeg";
@@ -1624,10 +1688,11 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
 
       updateProgressUI(70, "encode");
       const requestedSvg = outputMime === "image/svg+xml";
+      const requestedTargetBytes = tool === "compress" ? compressionTargetBytes() : null;
       const encoded = tool === "compress"
         ? requestedSvg
           ? await encodeCanvasWithFallback(canvas, "image/png", 1)
-          : await encodeCompression(canvas, outputMime, quality, file.size)
+          : await encodeCompression(canvas, outputMime, quality, requestedTargetBytes)
         : await encodeCanvasWithFallback(
             canvas,
             requestedSvg ? "image/png" : outputMime,
@@ -1660,6 +1725,8 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
         encodeFallback: !requestedSvg && !kept && encoded.fallback,
         compressionQuality: tool === "compress" ? encoded.quality : null,
         compressionQualityAdjusted: tool === "compress" && Boolean(encoded.qualityAdjusted),
+        compressionTargetBytes: requestedTargetBytes,
+        compressionTargetReached: tool === "compress" && finalBlob.size <= requestedTargetBytes,
         formatAdjustedForAlpha,
         requestedMime: requestedSvg ? "image/svg+xml" : (encoded.requestedMime || mime),
         mimeType: finalMime,
@@ -1669,6 +1736,14 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
         upscaleMode: tool === "upscale" ? (canvas.dataset.upscaleMode || "standard") : null,
         upscaleError: tool === "upscale" ? (canvas.dataset.upscaleError || null) : null,
       };
+      } finally {
+        // Release the decoded bitmap as soon as this queue item is complete.
+        // The output blob is retained for the explicit download action, but
+        // source Image objects and their backing surfaces are not.
+        img.onload = null;
+        img.onerror = null;
+        img.src = "";
+      }
     }
 
     // Detect pro status from server-side check (await to avoid race condition)
@@ -1926,6 +2001,9 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
         const M = window.VxFileMetrics;
         const keptCount = processedResults.filter((result) => result.keptOriginal).length;
         const adjustedCompressionResults = processedResults.filter((result) => result.compressionQualityAdjusted);
+        const missedCompressionTargets = tool === "compress"
+          ? processedResults.filter((result) => !result.compressionTargetReached)
+          : [];
         const fallbackResults = processedResults.filter((result) => result.encodeFallback);
         const standardUpscaleResults = processedResults.filter((result) => result.upscaleMode === "standard");
         const alphaSafeResults = processedResults.filter((result) => result.upscaleMode === "alpha-safe");
@@ -1957,7 +2035,26 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
           singleOutBlob = processedResults[0].blob;
         }
 
-        if (tool === "compress" && keptCount > 0) {
+        if (tool === "compress" && missedCompressionTargets.length > 0) {
+          const targetKb = Math.round(missedCompressionTargets[0].compressionTargetBytes / 1024);
+          setResultHint(
+            copy(
+              missedCompressionTargets.length === 1
+                ? "suite.compress_target_missed_one"
+                : "suite.compress_target_missed_many",
+              missedCompressionTargets.length === 1
+                ? "The output is {size}, above your {target} KB target. Try WebP or resize the image."
+                : "{count} outputs exceed your {target} KB target. Try WebP or resize them.",
+              {
+                size: formatBytesLabel(missedCompressionTargets[0].blob.size),
+                target: targetKb,
+                count: missedCompressionTargets.length,
+              }
+            ),
+            "warning"
+          );
+          setDropMessage(copy("suite.drop_done", "Done: {files}", { files: fileCountLabel(processedResults.length) }));
+        } else if (tool === "compress" && keptCount > 0) {
           if (keptCount === processedResults.length) {
             setResultHint(
               keptCount === 1
@@ -2063,6 +2160,17 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
         // Log ALL users (free + pro) — pro just doesn't get a quota check.
         // We still need per-tool call counts for analytics + total API calls.
         logToolUsage("image-suite", processedResults.length);
+        // Usage telemetry is non-critical. Do not hold the completed image
+        // hostage to a remote analytics request that may be slow or never
+        // resolve (for example when the provider is unavailable).
+        Promise.resolve().then(() => window.VxLab?.recordUsage?.("image-suite", tool, "completed", {
+          quantity: processedResults.length,
+          input_bytes: processedResults.reduce((sum, result) => sum + (Number(result.inputBytes) || 0), 0),
+          output_bytes: processedResults.reduce((sum, result) => sum + (Number(result.outputBytes) || 0), 0),
+          metadata: { mode: tool },
+        })).catch((error) => {
+          console.warn("[iMage Suite] Usage telemetry did not complete.", error);
+        });
         if (window.VxLab) {
           VxLab.recordEvent("image-suite", tool, `${processedResults.length} file(s) processed`);
           VxLab.savePreset("image-suite", {

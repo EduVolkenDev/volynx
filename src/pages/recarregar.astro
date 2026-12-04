@@ -288,7 +288,10 @@ const L = t[lang];
       }
 
       function loginHref() {
-        return '/login/?next=' + encodeURIComponent('/recarregar/?currency=' + currentCurrency());
+        var destination = new URL(window.location.href);
+        destination.searchParams.set('currency', currentCurrency());
+        var next = destination.pathname + destination.search + destination.hash;
+        return window.VxReturn ? window.VxReturn.loginUrl(next) : '/login/?next=' + encodeURIComponent(next);
       }
 
       function priceFor(el, code) {
@@ -353,6 +356,10 @@ const L = t[lang];
         btn.addEventListener('click', function() {
           applyCurrency(btn.getAttribute('data-rec-currency') || 'BRL');
         });
+      });
+
+      window.addEventListener('vx:currency-changed', function(event) {
+        applyCurrency(event.detail && event.detail.code ? event.detail.code : currentCurrency());
       });
 
       // Load config and reveal Pix only when Stripe has enabled it.

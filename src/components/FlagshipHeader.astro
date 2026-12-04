@@ -1,5 +1,6 @@
 ---
 import { ROUTES } from "../data/routes";
+import CurrencySelector from "./CurrencySelector.astro";
 
 const navIconThumb = (src: string) =>
   src.replace("/assets/", "/assets/nav-icons/").replace(/\.(webp|png|jpe?g)$/i, ".webp");
@@ -7,7 +8,7 @@ const navIconThumb = (src: string) =>
 const navGroups = [
   {
     key: "volynx",
-    href: ROUTES.core,
+    href: ROUTES.home,
     label: "VOLYNX",
     eyebrow: "Ecosystem",
     eyebrowPt: "Ecossistema",
@@ -15,8 +16,8 @@ const navGroups = [
     descriptionPt: "Navegue por todas as camadas VOLYNX em um único painel.",
     items: [
       { href: ROUTES.world, label: "World", detail: "People, opportunities and the ecosystem.", detailPt: "Pessoas, oportunidades e ecossistema.", icon: "/assets/V.webp" },
-      { href: ROUTES.daily, label: "Daily OS", detail: "Daily command, Vault and intelligent routines.", detailPt: "Comando diário, Vault e rotinas inteligentes.", icon: "/assets/volynx-daily.webp" },
-      { href: ROUTES.cvitae, label: "CVitae", detail: "Career assets, resumes and applications.", detailPt: "Carreira, currículos e candidaturas.", icon: "/assets/cvitae.webp" },
+      { href: ROUTES.daily, label: "Daily OS", detail: "Daily command, Vault and intelligent routines.", detailPt: "Comando diário, Vault e rotinas inteligentes.", icon: "/assets/daily-icon-general-512.webp" },
+      { href: ROUTES.cvitae, label: "CVitae", detail: "Career assets, resumes and applications.", detailPt: "Carreira, currículos e candidaturas.", icon: "/assets/cvitae-pathfinder-mark.png" },
       { href: ROUTES.propertyflow, label: "PropertyFlow", detail: "Premium real-estate workflows.", detailPt: "Fluxos imobiliários premium.", icon: "/assets/Volynx-OS-Cards/newpropertyflow.webp" },
     ],
   },
@@ -48,7 +49,7 @@ const navGroups = [
       { href: ROUTES.labConverter, label: "Converter", detail: "Convert image formats locally.", detailPt: "Converta formatos de imagem localmente.", icon: "/assets/converterbig.webp" },
       { href: ROUTES.labImageScaler, label: "Image Scaler", detail: "Resize and upscale with precision.", detailPt: "Redimensione e amplie com precisão.", icon: "/assets/newimagescaler.webp" },
       { href: ROUTES.labImageSuite, label: "iMage Suite", detail: "Compress, clean and process images.", detailPt: "Comprima, limpe e processe imagens.", icon: "/assets/newimagesuite.webp" },
-      { href: ROUTES.labLumina, label: "Lumina", detail: "AI-assisted knowledge and writing.", detailPt: "Conhecimento e escrita assistidos por IA.", icon: "/assets/lumina/lumina-icon-transparent.webp" },
+      { href: ROUTES.labLumina, label: "Lumina", detail: "AI-assisted knowledge and writing.", detailPt: "Conhecimento e escrita assistidos por IA.", icon: "/assets/lumina/lumina-hero-monogram.webp" },
       { href: ROUTES.qrgen, label: "QRGen", detail: "Design production-ready QR projects.", detailPt: "Crie projetos QR prontos para produção.", icon: "/assets/qrgen/qrgen-icon3.webp" },
     ],
   },
@@ -77,12 +78,12 @@ interface Props {
   ctaLabel?: string;
   ctaI18n?: string;
 }
-const { current = "", brandHref = ROUTES.core, ctaHref = ROUTES.pricing, ctaLabel = "Go Pro", ctaI18n = "nav.go_pro" } = Astro.props;
+const { current = "", brandHref = ROUTES.home, ctaHref = ROUTES.pricing, ctaLabel = "Go Pro", ctaI18n = "nav.go_pro" } = Astro.props;
 ---
 <header class="vx-topbar" id="vxTopbar">
   <div class="vx-topbar__inner">
     <!-- LOGO -->
-    <a href={brandHref} class="vx-brand" aria-label="VOLYNX Core home" data-i18n-aria="aria.platform_home">
+    <a href={brandHref} class="vx-brand" aria-label="VOLYNX home" data-i18n-aria="aria.platform_home">
       <img src="/assets/V.webp" alt="" class="vx-brand__mark" width="44" height="44" aria-hidden="true" loading="eager" decoding="async" />
       <span class="vx-brand__text">
         <img src="/assets/wordmark-dark-trimmed.webp" alt="VOLYNX" class="vx-brand__wordmark" width="160" height="69" loading="eager" decoding="async" />
@@ -111,7 +112,7 @@ const { current = "", brandHref = ROUTES.core, ctaHref = ROUTES.pricing, ctaLabe
             <div class="vx-mega__grid">
               {group.items.map((item) => (
                 <a href={item.href} class="vx-mega-item">
-                  <span class="vx-mega-item__icon"><img data-vx-lazy-nav-icon={navIconThumb(item.icon)} alt="" width="32" height="32" decoding="async" /></span>
+                  <span class="vx-mega-item__icon"><img data-vx-lazy-nav-icon={navIconThumb(item.icon)} data-vx-nav-icon-full={item.icon} alt="" width="32" height="32" decoding="async" /></span>
                   <span class="vx-mega-item__copy"><strong><span class="i18n-en">{item.label}</span><span class="i18n-pt">{item.labelPt || item.label}</span></strong><span><span class="i18n-en">{item.detail}</span><span class="i18n-pt">{item.detailPt}</span></span></span>
                   <span class="vx-mega-item__arrow" aria-hidden="true">↗</span>
                 </a>
@@ -148,6 +149,8 @@ const { current = "", brandHref = ROUTES.core, ctaHref = ROUTES.pricing, ctaLabe
         <span data-i18n="widget.lang" data-vx-lang-label>EN</span>
       </button>
 
+      <CurrencySelector variant="flagship" />
+
       <!-- Signed-out: login + CTA -->
       <a href={ROUTES.login} class="vx-login" data-i18n="nav.login">Login</a>
       <a href={ctaHref} class="vx-cta" data-vx-hide-if-plan="pro" data-i18n={ctaI18n}>{ctaLabel}</a>
@@ -167,7 +170,7 @@ const { current = "", brandHref = ROUTES.core, ctaHref = ROUTES.pricing, ctaLabe
           </a>
           <a href={ROUTES.daily} class="vx-account-menu__item" role="menuitem">
             <span class="vx-account-menu__icon vx-account-menu__icon--daily" aria-hidden="true">
-              <img src="/assets/volynx-daily.webp" alt="" loading="lazy" decoding="async" />
+              <img src="/assets/daily-icon-general-512.webp" alt="" loading="lazy" decoding="async" />
             </span>
             <span>Daily</span>
           </a>
@@ -202,7 +205,7 @@ const { current = "", brandHref = ROUTES.core, ctaHref = ROUTES.pricing, ctaLabe
           </a>
           {group.items.map((item) => (
             <a href={item.href} class="vx-mobile-group__item">
-              <span class="vx-mobile-group__icon"><img data-vx-lazy-nav-icon={navIconThumb(item.icon)} alt="" width="32" height="32" decoding="async" /></span>
+              <span class="vx-mobile-group__icon"><img data-vx-lazy-nav-icon={navIconThumb(item.icon)} data-vx-nav-icon-full={item.icon} alt="" width="32" height="32" decoding="async" /></span>
               <span><strong><span class="i18n-en">{item.label}</span><span class="i18n-pt">{item.labelPt || item.label}</span></strong><small><span class="i18n-en">{item.detail}</span><span class="i18n-pt">{item.detailPt}</span></small></span>
             </a>
           ))}
@@ -220,6 +223,7 @@ const { current = "", brandHref = ROUTES.core, ctaHref = ROUTES.pricing, ctaLabe
       <span data-i18n="widget.lang_full">Language</span>
       <span class="vx-mobile__lang-tag" id="vxLangTagMobile" data-vx-lang-label>EN</span>
     </button>
+    <CurrencySelector variant="mobile" />
     <a href={ROUTES.login} class="vx-mobile__link" data-auth="out" data-i18n="nav.login">Login</a>
     <a href={ctaHref} class="vx-mobile__cta" data-auth="out" data-i18n={ctaI18n}>{ctaLabel}</a>
     <a href={ROUTES.profile} class="vx-mobile__profile" data-auth="in" data-vx-avatar-slot>
@@ -227,7 +231,7 @@ const { current = "", brandHref = ROUTES.core, ctaHref = ROUTES.pricing, ctaLabe
       <span data-i18n="nav.profile">Profile</span>
     </a>
     <a href={ROUTES.daily} class="vx-mobile__profile" data-auth="in">
-      <span class="vx-mobile__avatar vx-mobile__avatar--daily" aria-hidden="true"><img src="/assets/volynx-daily.webp" alt="" loading="lazy" decoding="async" /></span>
+      <span class="vx-mobile__avatar vx-mobile__avatar--daily" aria-hidden="true"><img src="/assets/daily-icon-general-512.webp" alt="" loading="lazy" decoding="async" /></span>
       <span>Daily</span>
     </a>
   </nav>
@@ -303,6 +307,7 @@ const { current = "", brandHref = ROUTES.core, ctaHref = ROUTES.pricing, ctaLabe
     display: inline-flex;
     align-items: center;
     line-height: 1;
+    min-width: 0;
   }
   .vx-brand__wordmark {
     width: 160px;
@@ -933,6 +938,14 @@ const { current = "", brandHref = ROUTES.core, ctaHref = ROUTES.pricing, ctaLabe
     .vx-login, .vx-cta { display: none !important; }
     :global(.vx-authed) .vx-cta { display: none !important; }
     .vx-burger { display: inline-flex; }
+    /* Tablet keeps the authenticated actions visible without letting the
+       desktop-sized brand push language/profile off the viewport. */
+    .vx-topbar__inner { gap: 10px; }
+    .vx-brand { min-width: 0; }
+    .vx-brand__wordmark { width: clamp(124px, 21vw, 160px); }
+    .vx-actions { gap: 8px; min-width: 0; }
+    :global(.vx-authed) .vx-token-pill { padding: 8px 12px; font-size: 12px; }
+    :global(.vx-authed) .vx-recharge { padding: 8px 15px; font-size: 12px; }
     /* Lang toggle stays visible on mobile — every page must expose it */
     .vx-lang { display: inline-flex; min-width: 40px; height: 34px; padding: 0 10px; font-size: 11px; }
   }
@@ -974,6 +987,7 @@ const { current = "", brandHref = ROUTES.core, ctaHref = ROUTES.pricing, ctaLabe
     font-size: 18px;
     font-weight: 500;
     font-family: inherit;
+    color: rgba(255, 255, 255, .86);
   }
   .vx-mobile__lang-tag {
     display: inline-flex;
@@ -994,6 +1008,12 @@ const { current = "", brandHref = ROUTES.core, ctaHref = ROUTES.pricing, ctaLabe
     color: #fff;
     border-color: var(--topbar-accent);
   }
+
+  @media (max-width: 760px) {
+    :global(.vx-actions .vx-currency-select--flagship) {
+      display: none;
+    }
+  }
 </style>
 
 <script>
@@ -1006,6 +1026,14 @@ const { current = "", brandHref = ROUTES.core, ctaHref = ROUTES.pricing, ctaLabe
       if (img.getAttribute("src")) return;
       const src = img.dataset.vxLazyNavIcon;
       if (!src) return;
+      const full = img.dataset.vxNavIconFull;
+      if (full) {
+        const onThumbError = () => {
+          img.removeEventListener("error", onThumbError);
+          img.src = full;
+        };
+        img.addEventListener("error", onThumbError);
+      }
       img.src = src;
       img.removeAttribute("data-vx-lazy-nav-icon");
     });

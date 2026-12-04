@@ -25,8 +25,9 @@ type HomePageProps = {
 }
 
 export default async function HomePage({ searchParams }: HomePageProps) {
-  const [query, requestHeaders] = await Promise.all([searchParams, headers()])
-  const locale = resolveSiteLocale(query?.lang, requestHeaders.get("accept-language"))
+  const params = await searchParams
+  const requestHeaders = await headers()
+  const locale = resolveSiteLocale(params?.lang, requestHeaders.get("accept-language"))
   const content = getHomeContent(locale)
 
   return (

@@ -1,0 +1,49 @@
+--- active-worker/worker.js
++++ migrated-worker/worker.js
+@@ -309,7 +309,7 @@
+   if (!origin) return false;
+   try {
+     const h = new URL(origin).hostname;
+-    return h === "volynx.world" || h === "www.volynx.world" || h.endsWith(".volynx.pages.dev") || h === "builder.volynx.world" || h === "daily.volynx.world" || h === "cvitae.volynx.world" || h === "localhost";
++    return ["volynx.eduardovolken.com", "daily.eduardovolken.com", "cvitae.eduardovolken.com"].includes(h) || h === "volynx.world" || h === "www.volynx.world" || h.endsWith(".volynx.pages.dev") || h === "builder.volynx.world" || h === "daily.volynx.world" || h === "cvitae.volynx.world" || h === "localhost";
+   } catch {
+     return false;
+   }
+@@ -318,7 +318,7 @@
+ __name2(isAllowedOrigin, "isAllowedOrigin");
+ __name22(isAllowedOrigin, "isAllowedOrigin");
+ function cors(origin) {
+-  const allow = isAllowedOrigin(origin) ? origin : "https://volynx.world";
++  const allow = isAllowedOrigin(origin) ? origin : "https://volynx.eduardovolken.com";
+   return {
+     "Access-Control-Allow-Origin": allow,
+     "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+@@ -333,7 +333,7 @@
+   if (!origin) return false;
+   try {
+     const h = new URL(origin).hostname;
+-    return h === "volynx.world" || h === "www.volynx.world";
++    return h === "volynx.eduardovolken.com" || h === "volynx.world" || h === "www.volynx.world";
+   } catch {
+     return false;
+   }
+@@ -1096,7 +1096,7 @@
+     if (method === "OPTIONS") {
+       return new Response(null, { status: 204, headers: cors(origin) });
+     }
+-    const isApiHost = host === "api.volynx.world" || host.endsWith(".workers.dev");
++    const isApiHost = host === "api.eduardovolken.com" || host === "api.volynx.world" || host.endsWith(".workers.dev");
+     if (isApiHost && url.pathname === "/api/check-permission") {
+       if (method !== "POST")
+         return json({ error: "method_not_allowed" }, { status: 405, headers: cors(origin) });
+@@ -1289,8 +1289,8 @@
+       const lookupKey = body?.lookup_key;
+       if (!lookupKey)
+         return json({ error: "missing_lookup_key" }, { status: 400, headers: cors(origin) });
+-      const successUrl = body?.success_url || "https://volynx.world/profile/?payment=success";
+-      const cancelUrl = body?.cancel_url || "https://volynx.world/pricing/?payment=cancelled";
++      const successUrl = body?.success_url || "https://volynx.eduardovolken.com/profile/?payment=success";
++      const cancelUrl = body?.cancel_url || "https://volynx.eduardovolken.com/pricing/?payment=cancelled";
+       if (shouldBlockLiveStripeKey(req, env.STRIPE_SECRET_KEY, successUrl, cancelUrl))
+         return json({ error: "live_checkout_requires_production_origin" }, { status: 403, headers: cors(origin) });
+       const { PRICE_MAP: PRICE_MAP2, ACTION_MAP: ACTION_MAP2 } = await Promise.resolve().then(() => (init_stripe_config(), stripe_config_exports));

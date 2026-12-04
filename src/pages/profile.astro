@@ -20,6 +20,7 @@ const BD_AVATARS = AVATAR_CATALOG.filter((a) => a.bdOnly);
 ---
 
 <FlagshipLayout
+  disableTokenRefresh
 	title="Profile — VOLYNX"
 	description="Manage your VOLYNX account, profile settings, and subscription."
 	ogImage="/assets/volynx-icon.webp"
@@ -226,7 +227,7 @@ const BD_AVATARS = AVATAR_CATALOG.filter((a) => a.bdOnly);
 					</a>
 
 					<a href="https://daily.volynx.world" class="layer-card" data-layer-card="daily">
-						<span class="layer-card__media"><img id="layerDailyArt" src="/assets/daily-icon.webp" alt="" loading="lazy" /></span>
+						<span class="layer-card__media"><img id="layerDailyArt" src="/assets/daily-icon-general-512.webp" alt="" loading="lazy" /></span>
 						<span class="layer-card__body">
 							<span class="layer-card__name">Daily</span>
 							<span class="layer-card__desc">
@@ -238,7 +239,7 @@ const BD_AVATARS = AVATAR_CATALOG.filter((a) => a.bdOnly);
 					</a>
 
 					<a href="https://cvitae.volynx.world" class="layer-card" data-layer-card="cvitae">
-						<span class="layer-card__media"><img src="/assets/cvitae.webp" alt="" loading="lazy" /></span>
+						<span class="layer-card__media"><img src="/assets/cvitae-pathfinder-mark.png" alt="" loading="lazy" /></span>
 						<span class="layer-card__body">
 							<span class="layer-card__name">CVitae</span>
 							<span class="layer-card__desc">
@@ -284,52 +285,61 @@ const BD_AVATARS = AVATAR_CATALOG.filter((a) => a.bdOnly);
 						<span class="i18n-pt">Abrir Lab</span>
 					</a>
 				</div>
-				<div class="lab-profile__summary" data-lab-summary></div>
-				<div class="lab-memory-toolbar" data-lab-memory-toolbar>
-					<label class="lab-memory-search">
-						<span data-i18n="profile.memory_search">Search saved Lab work</span>
-						<input type="search" data-lab-memory-search placeholder="Search projects, presets, and responses" data-i18n-placeholder="profile.memory_search_ph" autocomplete="off" />
-					</label>
-					<div class="lab-memory-filters" aria-label="Saved Lab work filters">
-						<button type="button" class="is-active" data-lab-memory-filter="all" data-i18n="profile.memory_all">All</button>
-						<button type="button" data-lab-memory-filter="pinned" data-i18n="profile.memory_pinned">Pinned</button>
-						<button type="button" data-lab-memory-filter="presets" data-i18n="profile.memory_presets">Presets</button>
-						<button type="button" data-lab-memory-filter="projects" data-i18n="profile.memory_projects">Projects</button>
-						<button type="button" data-lab-memory-filter="responses" data-i18n="profile.memory_responses">Responses</button>
+				<details class="lab-profile__disclosure">
+					<summary>
+						<span class="lab-profile__show"><span class="i18n-en">View Lab history</span><span class="i18n-pt">Ver histórico do Lab</span></span>
+						<span class="lab-profile__hide"><span class="i18n-en">Hide Lab history</span><span class="i18n-pt">Ocultar histórico do Lab</span></span>
+						<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg>
+					</summary>
+					<div class="lab-profile__content">
+						<div class="lab-profile__summary" data-lab-summary></div>
+						<div class="lab-memory-toolbar" data-lab-memory-toolbar>
+							<label class="lab-memory-search">
+								<span data-i18n="profile.memory_search">Search saved Lab work</span>
+								<input type="search" data-lab-memory-search placeholder="Search projects, presets, and responses" data-i18n-placeholder="profile.memory_search_ph" autocomplete="off" />
+							</label>
+							<div class="lab-memory-filters" aria-label="Saved Lab work filters">
+								<button type="button" class="is-active" data-lab-memory-filter="all" data-i18n="profile.memory_all">All</button>
+								<button type="button" data-lab-memory-filter="pinned" data-i18n="profile.memory_pinned">Pinned</button>
+								<button type="button" data-lab-memory-filter="presets" data-i18n="profile.memory_presets">Presets</button>
+								<button type="button" data-lab-memory-filter="projects" data-i18n="profile.memory_projects">Projects</button>
+								<button type="button" data-lab-memory-filter="responses" data-i18n="profile.memory_responses">Responses</button>
+							</div>
+							<span class="lab-memory-status" data-lab-memory-status aria-live="polite"></span>
+						</div>
+						<div class="lab-memory-list" data-lab-memory-list></div>
+						<div class="lab-profile__grid">
+							<div>
+								<strong class="lab-profile__heading">
+									<span class="i18n-en">Recent activity</span>
+									<span class="i18n-pt">Atividade recente</span>
+								</strong>
+								<div class="lab-profile__list" data-lab-history></div>
+							</div>
+							<div>
+								<strong class="lab-profile__heading">
+									<span class="i18n-en">Saved presets</span>
+									<span class="i18n-pt">Presets salvos</span>
+								</strong>
+								<div class="lab-profile__list" data-lab-presets></div>
+							</div>
+							<div>
+								<strong class="lab-profile__heading">
+									<span class="i18n-en">QRGen projects</span>
+									<span class="i18n-pt">Projetos QRGen</span>
+								</strong>
+								<div class="lab-profile__list" data-qr-projects></div>
+							</div>
+							<div>
+								<strong class="lab-profile__heading">
+									<span class="i18n-en">Lumina responses</span>
+									<span class="i18n-pt">Respostas Lumina</span>
+								</strong>
+								<div class="lab-profile__list" data-lumina-responses></div>
+							</div>
+						</div>
 					</div>
-					<span class="lab-memory-status" data-lab-memory-status aria-live="polite"></span>
-				</div>
-				<div class="lab-memory-list" data-lab-memory-list></div>
-				<div class="lab-profile__grid">
-					<div>
-						<strong class="lab-profile__heading">
-							<span class="i18n-en">Recent activity</span>
-							<span class="i18n-pt">Atividade recente</span>
-						</strong>
-						<div class="lab-profile__list" data-lab-history></div>
-					</div>
-					<div>
-						<strong class="lab-profile__heading">
-							<span class="i18n-en">Saved presets</span>
-							<span class="i18n-pt">Presets salvos</span>
-						</strong>
-						<div class="lab-profile__list" data-lab-presets></div>
-					</div>
-					<div>
-						<strong class="lab-profile__heading">
-							<span class="i18n-en">QRGen projects</span>
-							<span class="i18n-pt">Projetos QRGen</span>
-						</strong>
-						<div class="lab-profile__list" data-qr-projects></div>
-					</div>
-					<div>
-						<strong class="lab-profile__heading">
-							<span class="i18n-en">Lumina responses</span>
-							<span class="i18n-pt">Respostas Lumina</span>
-						</strong>
-						<div class="lab-profile__list" data-lumina-responses></div>
-					</div>
-				</div>
+				</details>
 			</section>
 
 			<section id="editPanel" class="glass-section">
@@ -422,13 +432,13 @@ const BD_AVATARS = AVATAR_CATALOG.filter((a) => a.bdOnly);
 						<a href={ROUTES.pricing} class="sub-card__link" id="subBuilderCta" data-i18n="profile.sub_upgrade">Upgrade</a>
 					</div>
 					<div class="sub-card">
-						<div class="sub-card__icon"><img id="subDailyArt" src="/assets/daily-icon.webp" alt="" class="profile-card__art" loading="lazy" /></div>
+						<div class="sub-card__icon"><img id="subDailyArt" src="/assets/daily-icon-general-512.webp" alt="" class="profile-card__art" loading="lazy" /></div>
 						<div class="sub-card__label">VOLYNX Daily</div>
 						<div class="sub-card__plan" id="subDailyPlan">Free</div>
 						<a href="https://daily.volynx.world/pricing/" class="sub-card__link" id="subDailyCta" data-i18n="profile.sub_upgrade">Upgrade</a>
 					</div>
 					<div class="sub-card">
-						<div class="sub-card__icon"><img src="/assets/cvitae.webp" alt="" class="profile-card__art profile-card__art--portrait" loading="lazy" /></div>
+						<div class="sub-card__icon"><img src="/assets/cvitae-pathfinder-mark.png" alt="" class="profile-card__art" loading="lazy" /></div>
 						<div class="sub-card__label">CVitae</div>
 						<div class="sub-card__plan" id="subCvitaePlan">Free</div>
 						<a href="https://cvitae.volynx.world/profile/" class="sub-card__link" id="subCvitaeCta" data-i18n="profile.sub_upgrade">Upgrade</a>
@@ -475,7 +485,7 @@ const BD_AVATARS = AVATAR_CATALOG.filter((a) => a.bdOnly);
 						<span class="quick-card__desc text-muted" data-i18n="profile.quick_icons_desc">Browse packs</span>
 					</a>
 					<a href="https://daily.volynx.world/tools/my-day/" class="quick-card">
-						<span class="quick-card__icon"><img src="/assets/daily-icon.webp" alt="" class="profile-card__art" loading="lazy" /></span>
+						<span class="quick-card__icon"><img src="/assets/daily-icon-general-512.webp" alt="" class="profile-card__art" loading="lazy" /></span>
 						<span class="quick-card__title" data-i18n="profile.quick_daily_title">Daily OS</span>
 						<span class="quick-card__desc text-muted" data-i18n="profile.quick_daily_desc">Your daily dashboard</span>
 					</a>
@@ -489,9 +499,9 @@ const BD_AVATARS = AVATAR_CATALOG.filter((a) => a.bdOnly);
 				</div>
 				<div class="glass-section glass-section--compact security-section">
 					<div class="section-label" data-i18n="profile.section_security">Security</div>
-					<div class="info-row"><span data-i18n="profile.security_password">Password</span><strong data-i18n="profile.security_set">Set</strong></div>
+					<div class="info-row"><span data-i18n="profile.security_password">Password</span><strong><span class="i18n-en">Optional</span><span class="i18n-pt">Opcional</span></strong></div>
 					<div class="info-row security-action-row">
-						<button type="button" class="btn btn--sm" id="changePasswordBtn" data-i18n="profile.change_password">Change password</button>
+						<button type="button" class="btn btn--sm" id="changePasswordBtn"><span class="i18n-en">Set or change password</span><span class="i18n-pt">Criar ou alterar senha</span></button>
 					</div>
 					<div id="passwordForm" class="password-form" hidden>
 						<div class="password-form__grid">
@@ -505,6 +515,13 @@ const BD_AVATARS = AVATAR_CATALOG.filter((a) => a.bdOnly);
 						</div>
 					</div>
 					<div class="info-row security-2fa-row"><span data-i18n="profile.security_2fa">2FA</span><strong data-i18n="profile.security_not_enabled">Not enabled</strong></div>
+						<div class="profile-passkey" id="passkeySettings" hidden>
+							<strong><span class="i18n-en">Passkey</span><span class="i18n-pt">Chave de acesso</span></strong>
+							<p><span class="i18n-en">Save a passkey on this device or in a password manager. Your device may use face recognition, fingerprint, or PIN to unlock it.</span><span class="i18n-pt">Salve uma chave neste dispositivo ou gerenciador de senhas. Ele pode usar reconhecimento facial, digital ou PIN para desbloqueá-la.</span></p>
+							<button type="button" class="btn btn--sm" id="registerPasskeyBtn" disabled><span class="i18n-en">Save a passkey</span><span class="i18n-pt">Salvar chave de acesso</span></button>
+							<p id="registerPasskeyStatus" class="profile-passkey__status" role="status" aria-live="polite"></p>
+							<ul id="passkeyList" class="profile-passkey__list" aria-label="Saved passkeys" hidden></ul>
+						</div>
 				</div>
 			</section>
 
@@ -553,7 +570,8 @@ const BD_AVATARS = AVATAR_CATALOG.filter((a) => a.bdOnly);
 		})();
 		</script>
 
-		<script is:inline src="/vendor/supabase.js"></script>
+		<script is:inline src="/vendor/supabase-js-2.118.0/supabase.js"></script>
+		<script is:inline type="module" src="/scripts/vx-passkey-profile.js?v=20261018"></script>
 		<script is:inline src="/vendor/jszip.min.js"></script>
 		<script is:inline>
 			if (typeof supabase === "undefined") {
@@ -649,7 +667,7 @@ const BD_AVATARS = AVATAR_CATALOG.filter((a) => a.bdOnly);
 					accessToken = localStorage.getItem("volynx_access_token") || "";
 					const refreshToken = localStorage.getItem("volynx_refresh_token") || "";
 					log("tokens: access=" + (accessToken ? "yes" : "NO") + " refresh=" + (refreshToken ? "yes" : "NO"));
-					if (!accessToken) { goLogin(); return; }
+					if (!accessToken && !refreshToken) { goLogin(); return; }
 
 					log("fetching config.json");
 					const cfgRes = await fetch("/config.json", { cache: "no-store" });
@@ -659,17 +677,31 @@ const BD_AVATARS = AVATAR_CATALOG.filter((a) => a.bdOnly);
 
 					log("creating supabase client");
 					supabase = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+					supabase.auth.onAuthStateChange((event, session) => {
+						if (event === "TOKEN_REFRESHED" && session?.access_token && session.refresh_token) {
+							window.VxAuthBridge?.persistSession(session);
+						}
+					});
 					log("client created");
 
 					log("setSession start");
-					const { error: sessErr } = await supabase.auth.setSession({
-						access_token: accessToken,
-						refresh_token: refreshToken,
-					});
+					let { data: sessionData, error: sessErr } = accessToken
+						? await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken })
+						: await supabase.auth.refreshSession({ refresh_token: refreshToken });
+					if (sessErr && localStorage.getItem("volynx_refresh_token") !== refreshToken) {
+						({ data: sessionData, error: sessErr } = await supabase.auth.setSession({
+							access_token: localStorage.getItem("volynx_access_token") || "",
+							refresh_token: localStorage.getItem("volynx_refresh_token") || "",
+						}));
+					}
 					if (sessErr) {
 						log("setSession FAILED: " + sessErr.message);
 						goLogin();
 						return;
+					}
+					if (sessionData?.session && window.VxAuthBridge?.persistSession) {
+						window.VxAuthBridge.persistSession(sessionData.session);
+						accessToken = sessionData.session.access_token;
 					}
 					log("setSession ok");
 
@@ -702,9 +734,6 @@ const BD_AVATARS = AVATAR_CATALOG.filter((a) => a.bdOnly);
 								email: user.email || "",
 								full_name: meta.full_name || null,
 								username: meta.username || null,
-								plan: "free",
-								builder_plan: "free",
-								token_balance: 0,
 							};
 							const { data: created, error: createErr } = await supabase
 								.from("profiles")
@@ -815,6 +844,8 @@ const BD_AVATARS = AVATAR_CATALOG.filter((a) => a.bdOnly);
 				}
 
 				showView("profile");
+				window.VxProfileAuthClient = supabase;
+				window.dispatchEvent(new Event("vx:profile-ready"));
 				log("render complete");
 
 				// ══════════════════════════════════════════════════════
@@ -918,7 +949,7 @@ const BD_AVATARS = AVATAR_CATALOG.filter((a) => a.bdOnly);
 				const subDailyCta = $("subDailyCta");
 				const subCvitaeCta = $("subCvitaeCta");
 				const dailyPlanAssets = {
-					free: "/assets/daily-icon.webp",
+					free: "/assets/daily-icon-general-512.webp",
 					pro: "/assets/dailypro.webp",
 					diamond: "/assets/daily-diamond.webp",
 				};
@@ -1970,6 +2001,24 @@ const BD_AVATARS = AVATAR_CATALOG.filter((a) => a.bdOnly);
 		pointer-events: none;
 		z-index: 0;
 	}
+	body.page-profile .hero {
+		position: relative;
+		isolation: isolate;
+		padding: clamp(28px, 5vw, 58px);
+		border: 1px solid rgba(45,212,191,.24);
+		border-radius: 28px;
+		background:
+			radial-gradient(circle at 82% 28%, rgba(45,212,191,.12), transparent 32%),
+			radial-gradient(circle at 94% 84%, rgba(99,102,241,.12), transparent 34%),
+			linear-gradient(120deg, rgba(5,6,14,.96), rgba(8,7,18,.72));
+		box-shadow: inset 0 1px rgba(255,255,255,.1), 0 28px 90px rgba(0,0,0,.3), 0 0 42px rgba(45,212,191,.05);
+		overflow: hidden;
+	}
+	body.page-profile .hero-name { background: linear-gradient(135deg, #fff, #5eead4 48%, #a78bfa); -webkit-background-clip: text; background-clip: text; color: transparent; }
+	body.page-profile .avatar-frame { border: 2px solid rgba(45,212,191,.62); box-shadow: 0 0 0 5px rgba(167,139,250,.12), 0 0 30px rgba(45,212,191,.14); }
+	body.page-profile .details-strip, tbody.page-profile .glass-section { border-color: rgba(167,139,250,.2); background-image: linear-gradient(135deg, rgba(167,139,250,.05), transparent 50%, rgba(45,212,191,.035)); }
+	body.page-profile .layer-card, tbody.page-profile .sub-card, tbody.page-profile .quick-card { border-color: rgba(167,139,250,.16); }
+	body.page-profile .layer-card:hover, tbody.page-profile .sub-card:hover, tbody.page-profile .quick-card:hover { border-color: rgba(45,212,191,.42); box-shadow: 0 0 26px rgba(45,212,191,.07); }
 	a { color: inherit; text-decoration: none; }
 	button, input, textarea { font: inherit; }
 	button { cursor: pointer; }
@@ -2455,6 +2504,30 @@ const BD_AVATARS = AVATAR_CATALOG.filter((a) => a.bdOnly);
 	.lab-profile-summary-card--cta strong {
 		color: #f8e9c1;
 	}
+	.lab-profile__disclosure > summary {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		min-height: 48px;
+		padding: 12px 16px;
+		border: 1px solid rgba(255,255,255,.12);
+		border-radius: 12px;
+		background: rgba(255,255,255,.035);
+		font-size: 1rem;
+		font-weight: 600;
+		list-style: none;
+		cursor: pointer;
+	}
+	.lab-profile__disclosure > summary::-webkit-details-marker { display: none; }
+	.lab-profile__disclosure > summary:hover { background: rgba(255,255,255,.07); }
+	.lab-profile__disclosure > summary:focus-visible { outline: 2px solid #7df9ff; outline-offset: 4px; }
+	.lab-profile__disclosure > summary svg { flex-shrink: 0; }
+	.lab-profile__hide { display: none; }
+	.lab-profile__disclosure[open] > summary .lab-profile__show { display: none; }
+	.lab-profile__disclosure[open] > summary .lab-profile__hide { display: inline; }
+	.lab-profile__disclosure[open] > summary svg { transform: rotate(180deg); }
+	.lab-profile__content { padding-top: 16px; }
 	.lab-profile__grid {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3077,6 +3150,18 @@ const BD_AVATARS = AVATAR_CATALOG.filter((a) => a.bdOnly);
 		margin-top: 10px;
 	}
 	.password-form { margin-top: 14px; }
+	.profile-passkey { display: grid; justify-items: start; gap: 10px; margin-top: 20px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,.12); }
+	.profile-passkey[hidden] { display: none; }
+	.profile-passkey p { margin: 0; color: var(--muted); font-size: .86rem; line-height: 1.5; }
+	.profile-passkey .btn:disabled { cursor: not-allowed; opacity: .55; }
+	.profile-passkey__status { min-height: 1.5em; }
+	.profile-passkey__list { display: grid; gap: 10px; width: 100%; margin: 4px 0 0; padding: 0; list-style: none; }
+	.profile-passkey__list[hidden] { display: none; }
+	.profile-passkey__item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid rgba(255,255,255,.12); border-radius: 14px; background: rgba(255,255,255,.04); }
+	.profile-passkey__name { min-width: 0; overflow-wrap: anywhere; color: #f4f4f8; font-size: .86rem; }
+	.profile-passkey__remove { flex: 0 0 auto; border: 1px solid rgba(255,255,255,.2); border-radius: 10px; padding: 7px 10px; color: #f4f4f8; background: transparent; cursor: pointer; }
+	.profile-passkey__remove:hover, .profile-passkey__remove:focus-visible { border-color: rgba(255,190,190,.7); background: rgba(255,100,100,.08); }
+	.profile-passkey__remove:disabled { cursor: not-allowed; opacity: .5; }
 	.password-form__grid { display: grid; gap: 10px; }
 	.field-input {
 		width: 100%;
@@ -3183,7 +3268,7 @@ const BD_AVATARS = AVATAR_CATALOG.filter((a) => a.bdOnly);
 			border-radius: 22px;
 			background:
 				linear-gradient(180deg, var(--tier-hero-overlay), rgba(6,8,13,.93)),
-				url("/assets/new-logo-metal.webp") 58% -22px / 360px auto no-repeat,
+				url("/assets/_arquivo/new-logo-metal.webp") 58% -22px / 360px auto no-repeat,
 				linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.022)),
 				rgba(255,255,255,.025);
 			backdrop-filter: blur(14px);

@@ -12,6 +12,8 @@ cd apps/volynx-os
 npm ci --no-workspaces
 ```
 
+The Console currently uses the Next.js 16.4 patch line. Next.js 16.5.0 returns HTTP 500 in the Worker with this OpenNext adapter; see [OpenNext issue #1530](https://github.com/opennextjs/opennextjs-cloudflare/issues/1530). The OpenNext build uses webpack to resolve the shared contracts in the workspace while emitting a standalone app bundle.
+
 With `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` explicitly set to the intended data source, run:
 
 ```sh

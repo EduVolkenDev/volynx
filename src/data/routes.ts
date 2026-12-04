@@ -10,13 +10,18 @@ export const ROUTES = {
   core: "/",
   corePreview: "/core-preview/",
   impactMap: "/impact-map/",
-  platform: "/platform/",
+  platform: "/platform/", // legacy alias; the unified entry is ROUTES.home
   world: "/world/",
+  worldOpportunities: "/world/opportunities/",
+  worldOpportunityDetail: "/world/opportunities/detail/",
+  worldWorkspace: "/world/workspace/",
+  adminWorldOpportunities: "/admin/world-opportunities/",
   about: "/about/",
   contact: "/contact/",
   support: "/support/",
   pricing: "/pricing/",
   docs: "/docs/",
+  propertyflowGuide: "/docs/propertyflow/",
   manifesto: "/manifesto/",
   changelog: "/changelog/",
   status: "/status/",
@@ -67,6 +72,8 @@ export const ROUTES = {
 
   // ── Lab (Free) ────────────────────────
   lab: "/volynx-lab/",
+  labEducation: "/volynx-lab/education/",
+  cheatcodes: "/volynx-lab/education/cheatcodes/",
   labConverter: "/volynx-lab/converter/",
   labImageScaler: "/volynx-lab/image-scaler/",
   labImageSuite: "/volynx-lab/image-suite/",

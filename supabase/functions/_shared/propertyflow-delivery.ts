@@ -1,5 +1,5 @@
 export const PROPERTYFLOW_BUCKET = "propertyflow";
-export const PROPERTYFLOW_VERSION = "v1.1.0";
+export const PROPERTYFLOW_VERSION = "v1.1.3";
 export const PROPERTYFLOW_SIGNED_URL_TTL_SECONDS = 60 * 60 * 24;
 
 export type PropertyFlowAddonId =
@@ -19,26 +19,26 @@ export type PropertyFlowArtifact = {
 const ARTIFACTS: Record<PropertyFlowAddonId, PropertyFlowArtifact> = {
   pf_starter: {
     addonId: "pf_starter",
-    filename: "propertyflow-starter-v1.1.0.zip",
-    objectPath: "pf_starter/v1.1.0.zip",
-    bytes: 535988,
-    sha256: "986ea8894f3199580902a3b3eab45b60442fad9dc6f9db6bed04a9f13a48e588",
+    filename: "propertyflow-starter-v1.1.3.zip",
+    objectPath: "pf_starter/v1.1.3.zip",
+    bytes: 5863291,
+    sha256: "3c24b813da0e55933a35ec332f40356e2847d96602a613e65f8f6744d2a68964",
     templates: 3,
   },
   pf_professional: {
     addonId: "pf_professional",
-    filename: "propertyflow-professional-v1.1.0.zip",
-    objectPath: "pf_professional/v1.1.0.zip",
-    bytes: 536078,
-    sha256: "0ef15b7fbc46ccd1276394450e1b7f20bb82d5484ec727a887a836e9bedbd4a2",
+    filename: "propertyflow-professional-v1.1.3.zip",
+    objectPath: "pf_professional/v1.1.3.zip",
+    bytes: 5863390,
+    sha256: "873e4e4ac25ae2137a81cbbb718367eabed93bcc4176460a7df732ada589d04f",
     templates: 6,
   },
   pf_white_label: {
     addonId: "pf_white_label",
-    filename: "propertyflow-white-label-v1.1.0.zip",
-    objectPath: "pf_white_label/v1.1.0.zip",
-    bytes: 536320,
-    sha256: "64a926debf8ad86213bd722145a69296d6afe594134bb89c2b228ed692d665de",
+    filename: "propertyflow-white-label-v1.1.3.zip",
+    objectPath: "pf_white_label/v1.1.3.zip",
+    bytes: 5863630,
+    sha256: "1be63a46fc0898f6456ec613ddf44931cc1aa70e172e9ded79a1ceec8825adbf",
     templates: 15,
   },
 };

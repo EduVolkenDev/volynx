@@ -1,4 +1,9 @@
 const PLATFORM_HOSTS = new Set([
+  "volynx.eduardovolken.com",
+  "daily.eduardovolken.com",
+  "cvitae.eduardovolken.com",
+  "api.eduardovolken.com",
+  "qr.eduardovolken.com",
   "volynx.world",
   "www.volynx.world",
   "daily.volynx.world",

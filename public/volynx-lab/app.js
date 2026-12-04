@@ -2,6 +2,8 @@
 
 const FREE_LIMIT = 5;
 const STORAGE_KEY = "volynx_converter_usage";
+const MAX_CONVERTER_PIXELS = 50_000_000;
+const MAX_CONVERTER_BYTES = 80 * 1024 * 1024;
 
 function todayKey() {
   const d = new Date();
@@ -337,6 +339,7 @@ convertBtn.addEventListener('click', async () => {
   // Log usage after successful conversion
   if (converted.length > 0) {
     await logUsage('converter', converted.length);
+    await window.VxLab?.recordUsage?.('converter', 'convert', 'completed', { quantity: converted.length });
     if (window.VxLab) {
       VxLab.recordEvent('converter', 'convert', `${converted.length} file(s) converted to ${format.toUpperCase()}`);
       VxLab.savePreset('converter', {
@@ -358,7 +361,15 @@ async function resolveFile(file) {
   return Array.isArray(result) ? result[0] : result;
 }
 
-function convertImage(file, mime, quality, maxw) {
+async function convertImage(file, mime, quality, maxw) {
+  if (file.size > MAX_CONVERTER_BYTES) {
+    throw new Error(`Image exceeds the safe local file limit of ${MAX_CONVERTER_BYTES / 1024 / 1024} MB.`);
+  }
+  const dimensions = await window.VxImageSafety?.inspectDimensions(file);
+  if (dimensions && dimensions.width * dimensions.height > MAX_CONVERTER_PIXELS) {
+    throw new Error(`Image exceeds the safe local conversion limit of ${MAX_CONVERTER_PIXELS / 1_000_000} MP. Choose a smaller image.`);
+  }
+
   return new Promise((resolve, reject) => {
     const img = new Image();
     const url = URL.createObjectURL(file);
@@ -372,6 +383,11 @@ function convertImage(file, mime, quality, maxw) {
       if (maxw > 0 && w > maxw) {
         h = Math.round((h * maxw) / w);
         w = maxw;
+      }
+
+      if (w * h > MAX_CONVERTER_PIXELS) {
+        reject(new Error(`Image exceeds the safe local conversion limit of ${MAX_CONVERTER_PIXELS / 1_000_000} MP. Choose a smaller maximum width.`));
+        return;
       }
 
       const canvas = document.createElement('canvas');

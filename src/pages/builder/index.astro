@@ -23,6 +23,9 @@ import PageWidgets from "../../components/PageWidgets.astro";
   <script src="/vendor/jszip.min.js" defer></script>
   <script is:inline src="/builder/vx-renderer.js"></script>
   <script is:inline src="/builder/vx-section-editor.js"></script>
+  <script is:inline src="/js/vx-auth-bridge.js"></script>
+  <script is:inline src="/js/vx-return.js"></script>
+  <script is:inline src="/js/vx-continuity.js"></script>
 </head>
 
 <body>
@@ -377,6 +380,7 @@ import PageWidgets from "../../components/PageWidgets.astro";
 
 <script>
   import { createClient } from "@supabase/supabase-js";
+  import { finalizeGeneratedProject } from "../../lib/builder/generated-project";
 
   // Declare globals loaded via external scripts
   declare const JSZip: any;
@@ -504,13 +508,16 @@ import PageWidgets from "../../components/PageWidgets.astro";
     return firstUnlocked?.id || "blank";
   }
 
-  async function countActiveProjects(userId: string): Promise<{ drafts: number; published: number }> {
+  async function countActiveProjects(userId: string, requireSuccess = false): Promise<{ drafts: number; published: number }> {
     const { data, error } = await supa
       .from("projects")
       .select("id,status")
       .eq("user_id", userId)
       .is("deleted_at", null);
-    if (error || !data) return { drafts: 0, published: 0 };
+    if (error || !data) {
+      if (requireSuccess) throw new Error("Could not confirm your project limit. Please try again before spending VX.");
+      return { drafts: 0, published: 0 };
+    }
     const published = data.filter((p: any) => p.status === "published").length;
     return { drafts: data.length, published };
   }
@@ -917,6 +924,10 @@ import PageWidgets from "../../components/PageWidgets.astro";
               <input id="exSlug" class="field" placeholder="my-brand" data-i18n-placeholder="builder.ph_ex_slug" />
             </div>
           </div>
+          <div class="field-group" style="margin-top:12px">
+            <label class="label" for="exCtaHref" data-i18n="builder.workspace.cta_link">Primary button link</label>
+            <input id="exCtaHref" class="field" placeholder="https://..." data-i18n-placeholder="builder.ph_cta_href" />
+          </div>
           <button class="btn btn--primary" id="exGenerate" style="margin-top:18px;width:100%">
             <span data-i18n="builder.express.generate">Generate my landing page</span> <span aria-hidden="true">→</span>
           </button>
@@ -978,6 +989,7 @@ import PageWidgets from "../../components/PageWidgets.astro";
       const brand = ($("exBrand") as HTMLInputElement)?.value?.trim() || "My Brand";
       const tagline = ($("exTagline") as HTMLInputElement)?.value?.trim() || "";
       const cta = ($("exCta") as HTMLInputElement)?.value?.trim() || "Get started";
+      const ctaHref = ($("exCtaHref") as HTMLInputElement)?.value?.trim() || "";
       const slug = ($("exSlug") as HTMLInputElement)?.value?.trim() || brand.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
       const counts = await countActiveProjects(user.id);
@@ -1001,6 +1013,7 @@ import PageWidgets from "../../components/PageWidgets.astro";
       ($("wBrand") as HTMLInputElement).value = brand;
       ($("wTagline") as HTMLInputElement).value = tagline;
       ($("wCta") as HTMLInputElement).value = cta;
+      ($("wCtaHref") as HTMLInputElement).value = ctaHref;
       ($("wGoal") as HTMLSelectElement).value = exGoal;
 
       // Auto-create the project
@@ -1327,7 +1340,7 @@ import PageWidgets from "../../components/PageWidgets.astro";
 
     // ── Blank / custom ──────────────────────────────────────
     if (selectedPresetId === "blank") {
-      return {
+      return finalizeGeneratedProject({
         meta: buildMeta(w),
         brand: { name: brandName, tagline: w.tagline || seed.tagline(brandName), colors: { primary: "#7DD3FC", bg: "#070A12", fg: "#E7EEF7", accent: "#34D399" } },
         sections: [
@@ -1339,7 +1352,7 @@ import PageWidgets from "../../components/PageWidgets.astro";
           }},
           { type: "cta", content: { title: seed.ctaClose, subtitle: seed.urgency || `Built for results.`, primaryCta: { label: cta, href: ctaHref } } },
         ],
-      };
+      }, selectedPresetId, w.ctaHref);
     }
 
     // ── Preset-based ────────────────────────────────────────
@@ -1361,10 +1374,8 @@ import PageWidgets from "../../components/PageWidgets.astro";
       if (s.type === "hero") {
         if (selectedVariants.hero) s.variant = selectedVariants.hero;
         s.content.badge = badge;
-        if (!w.tagline) {
-          s.content.title = seed.title(brandName);
-          s.content.subtitle = seed.subtitle;
-        }
+        s.content.title = w.tagline || seed.title(brandName);
+        s.content.subtitle = seed.subtitle;
       }
 
       if (s.type === "pricing" && selectedVariants.pricing) {
@@ -1485,7 +1496,7 @@ import PageWidgets from "../../components/PageWidgets.astro";
       }
     }
 
-    return data;
+    return finalizeGeneratedProject(data, selectedPresetId, w.ctaHref);
   }
 
   function showAuth(show: boolean) {
@@ -1527,6 +1538,16 @@ import PageWidgets from "../../components/PageWidgets.astro";
 
   function openProject(p: any) {
     currentProject = p;
+    (window as any).VxContinuity?.record({
+      surface: "builder",
+      resourceKey: p.id,
+      title: p.name || "Builder project",
+      detail: p.status === "published" ? "Site published and ready to refine." : "Draft ready to continue editing.",
+      path: `/builder/?project=${encodeURIComponent(p.id)}`,
+      actionLabel: "Continue editing",
+      status: p.status === "published" ? "published" : "draft",
+      metadata: { slug: p.slug || null }
+    });
     const json = $("json") as HTMLTextAreaElement | null;
     lastSavedJson = JSON.stringify(p.builder_data || {}, null, 2);
     if (json) json.value = lastSavedJson;
@@ -1628,6 +1649,16 @@ import PageWidgets from "../../components/PageWidgets.astro";
     currentProject.builder_data = parsed;
     lastSavedJson = JSON.stringify(parsed, null, 2);
     setSaveState("saved");
+    (window as any).VxContinuity?.record({
+      surface: "builder",
+      resourceKey: currentProject.id,
+      title: currentProject.name || "Builder project",
+      detail: currentProject.status === "published" ? "Site published and ready to refine." : "Latest changes saved.",
+      path: `/builder/?project=${encodeURIComponent(currentProject.id)}`,
+      actionLabel: "Continue editing",
+      status: currentProject.status === "published" ? "published" : "draft",
+      metadata: { slug: currentProject.slug || null }
+    });
     // Telemetry — every save counts as a Builder edit action
     if (trackUsage) logUsage("builder_save");
     return true;
@@ -1825,6 +1856,15 @@ import PageWidgets from "../../components/PageWidgets.astro";
       window.location.href = "/";
     });
 
+    const publicationErrors: Record<string, string> = {
+      publish_limit_reached: "Your plan has no available publication slots. Unpublish another site or upgrade your plan.",
+      publication_busy: "Another publication is still processing for this project. Please wait before trying again.",
+      publication_needs_review: "We could not confirm the publication state. Contact support before retrying.",
+      plan_unavailable: "We could not verify your plan. Please try again later.",
+      slug_in_use: "This site address is already reserved. Choose another address.",
+      project_deleted: "Restore this project before publishing.",
+    };
+
     async function unpublishCurrentProject() {
       if (!currentProject) return false;
       const { data: sessData } = await supa.auth.getSession();
@@ -1848,6 +1888,7 @@ import PageWidgets from "../../components/PageWidgets.astro";
       const j: any = await r.json().catch(() => ({}));
       if (!r.ok) {
         const errMap: Record<string, string> = {
+          ...publicationErrors,
           missing_token: "Authentication failed. Try signing out and back in.",
           invalid_token: "Session invalid. Try signing out and back in.",
           missing_projectId: "Internal error: project ID missing.",
@@ -2069,6 +2110,7 @@ section{padding:40px 0;border-bottom:1px solid rgba(231,238,247,.08)}</style>
 
         if (!r.ok) {
           const errMap: Record<string, string> = {
+            ...publicationErrors,
             missing_token: "Authentication failed. Try signing out and back in.",
             invalid_token: "Session invalid. Try signing out and back in.",
             missing_projectId: "Internal error: project ID missing.",
@@ -2094,10 +2136,6 @@ section{padding:40px 0;border-bottom:1px solid rgba(231,238,247,.08)}</style>
         if (infoUrl) { infoUrl.href = liveUrl; infoUrl.textContent = liveUrl; }
         if (visitBtn) { visitBtn.hidden = false; visitBtn.href = liveUrl; }
         if (infoBadge) { infoBadge.textContent = "published"; infoBadge.className = "status-badge status-badge--published"; }
-
-        await supa.from("projects")
-          .update({ status: "published", updated_at: new Date().toISOString() })
-          .eq("id", currentProject.id);
 
         await listProjects(user.id);
       } catch (err: any) {
@@ -2180,6 +2218,15 @@ section{padding:40px 0;border-bottom:1px solid rgba(231,238,247,.08)}</style>
       setAIStatus(tr("builder.ai.generating", "Generating site with AI… this may take a few seconds."), "info");
 
       try {
+        if (!refine) {
+          // Avoid spending VX on generation when this account cannot create a draft.
+          const counts = await countActiveProjects(user.id, true);
+          const check = canCreate(counts);
+          if (!check.ok) {
+            setAIStatus(check.msg, "error");
+            return;
+          }
+        }
         const current = refine && currentProject ? currentProject.builder_data : undefined;
         const builderData = await callAIBuilder(prompt, refine, current);
 
@@ -2196,12 +2243,6 @@ section{padding:40px 0;border-bottom:1px solid rgba(231,238,247,.08)}</style>
         } else {
           // Create a new draft project with AI-generated data
           const name = prompt.slice(0, 40).replace(/[^\w\s-]/g, "").trim() || "AI Generated Site";
-          const counts = await countActiveProjects(user.id);
-          const check = canCreate(counts);
-          if (!check.ok) {
-            setAIStatus(check.msg, "error");
-            return;
-          }
           const { data, error } = await createDraftProject(user.id, name, name, builderData);
 
           if (error) { setAIStatus(error.message, "error"); return; }

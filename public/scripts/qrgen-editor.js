@@ -406,7 +406,7 @@
 
   async function loadConfig() {
     try {
-      const res = await fetch("/config.json", { cache: "no-store" });
+      const res = await fetch("/config.json", { cache: "no-store", signal: AbortSignal.timeout(15000) });
       return res.ok ? await res.json() : {};
     } catch (_) {
       return {};
@@ -425,6 +425,7 @@
 
     try {
       const res = await fetch(`${supabaseUrl}/rest/v1/profiles?id=eq.${encodeURIComponent(uid)}&select=is_admin,plan,builder_plan,is_black_diamond`, {
+        signal: AbortSignal.timeout(15000),
         headers: {
           apikey: anonKey,
           Authorization: `Bearer ${token}`,
@@ -434,7 +435,7 @@
       if (!res.ok) return;
       const rows = await res.json();
       const profile = Array.isArray(rows) ? rows[0] : null;
-      if (!profile) return;
+      if (!profile || !hasFreshAuth() || getSessionUserId() !== uid || getAuthToken() !== token) return;
 
       if (profile.is_admin) {
         remoteAdminBypass = true;
@@ -628,6 +629,10 @@
       setDynamicShortUrl(shortUrl);
       dynamicMessage(`${tq("dynamic.created", "Dynamic QR created:")} ${shortUrl}`, "ok");
       if (window.VxLab) {
+        await window.VxLab.recordUsage?.("qr-gen", "dynamic", "completed", {
+          quantity: 1,
+          metadata: { mode: "dynamic", label: label || null },
+        });
         VxLab.recordEvent("qr-gen", "dynamic", "Dynamic QR created");
         VxLab.savePreset("qr-gen", {
           mode: "dynamic",
@@ -799,7 +804,7 @@
       metallicPreset: getFieldValue("qgMetallicPreset", "chrome"),
       bgColor: getFieldValue("qgBgColor", "#ffffff"),
       previewSize: numberValue("qgPreviewSize", 320),
-      exportSize: numberValue("qgExportSize", 1024),
+      exportSize: getFieldValue("qgExportFormat", "png") === "png" ? 1024 : numberValue("qgExportSize", 1024),
       margin: numberValue("qgMargin", 12),
       logoSize: numberValue("qgLogoSize", 0.22),
       logoMargin: numberValue("qgLogoMargin", 10),
@@ -1098,6 +1103,7 @@
     try {
       const response = await fetch(`${functionsUrl}/qrgen-export`, {
         method: "POST",
+        signal: AbortSignal.timeout(30000),
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${session.access_token}`,
@@ -1143,19 +1149,28 @@
       }
 
       if (!data.ok || !data.svg) throw new Error("Invalid premium export response");
-      const output = state.exportFormat === "svg"
-        ? new Blob([data.svg], { type: "image/svg+xml;charset=utf-8" })
-        : await svgToPngBlob(data.svg, Number(data.size) || state.exportSize);
+      // Authorization stays server-side. Render the approved settings with the
+      // same engine as the preview so dot styles, corners and margins match.
+      const extension = state.exportFormat === "svg" ? "svg" : "png";
+      const renderer = new QRCodeStyling(buildQrOptions(state, {
+        mode: "export",
+        size: state.exportSize,
+        type: extension === "svg" ? "svg" : "canvas",
+      }));
+      const output = await renderer.getRawData(extension);
+      if (!output?.size) throw new Error("Empty QR export");
       saveBlob(output, data.filename || `volynx-qrgen-premium.${state.exportFormat === "svg" ? "svg" : "png"}`);
-      if (window.VxLab) {
-        VxLab.recordEvent("qr-gen", "export", `${state.exportFormat.toUpperCase()} premium export authorized by server`);
-        VxLab.savePreset("qr-gen", {
+      try {
+        await window.VxLab?.recordEvent?.("qr-gen", "export", `${state.exportFormat.toUpperCase()} premium export authorized by server`);
+        await window.VxLab?.savePreset?.("qr-gen", {
           mode: state.mode,
           format: state.exportFormat,
           color: state.colorMode,
           size: String(state.exportSize),
           payment: "plan/server-authorized",
         });
+      } catch (error) {
+        console.warn("[qrgen] premium export metadata logging failed", error);
       }
       setMessage(getLang() === "pt" ? "Exportação premium concluída. Teste o QR antes de enviar para impressão." : "Premium export complete. Test the QR before sending to print.", "ok");
       showExportSuccess();
@@ -1167,31 +1182,6 @@
         : "Premium export is unavailable. No file was generated. Please try again.", "err", false);
       return false;
     }
-  }
-
-  function svgToPngBlob(svg, size) {
-    return new Promise((resolve, reject) => {
-      const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
-      const image = new Image();
-      image.onload = () => {
-        try {
-          const canvas = document.createElement("canvas");
-          canvas.width = size;
-          canvas.height = size;
-          canvas.getContext("2d").drawImage(image, 0, 0, size, size);
-          canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("PNG conversion failed")), "image/png");
-        } catch (error) {
-          reject(error);
-        } finally {
-          URL.revokeObjectURL(url);
-        }
-      };
-      image.onerror = () => {
-        URL.revokeObjectURL(url);
-        reject(new Error("Premium SVG could not be rasterized"));
-      };
-      image.src = url;
-    });
   }
 
   function updatePreviewGate(state) {
@@ -1359,7 +1349,37 @@
     });
   }
 
+  let exportInProgress = false;
+
   async function exportFinal() {
+    if (exportInProgress) return;
+    exportInProgress = true;
+    const button = $("qgExportBtn");
+    const label = button?.textContent;
+    if (button) {
+      button.disabled = true;
+      button.textContent = getLang() === "pt" ? "Exportando..." : "Exporting...";
+      button.setAttribute("aria-busy", "true");
+    }
+    setMessage(getLang() === "pt" ? "Preparando exportação..." : "Preparing export...", "info", false);
+    try {
+      await performExport();
+    } catch (error) {
+      console.error("[qrgen] export failed", error);
+      setMessage(getLang() === "pt"
+        ? "Não foi possível exportar. Verifique sua conexão e tente novamente."
+        : "Export failed. Check your connection and try again.", "err", false);
+    } finally {
+      exportInProgress = false;
+      if (button) {
+        button.disabled = false;
+        button.textContent = label;
+        button.removeAttribute("aria-busy");
+      }
+    }
+  }
+
+  async function performExport() {
     await refreshRemoteEntitlement();
     const state = getState();
     const validation = validateExport(state);
@@ -1414,10 +1434,16 @@
 
       if (exportQr.getRawData) {
         const blob = await exportQr.getRawData(extension);
+        if (!blob?.size) throw new Error("Empty QR export");
         if (blob) {
           saveBlob(blob, `${fileNameForState(state)}.${extension}`);
           incrementUsage();
           if (window.VxLab) {
+            await Promise.resolve(window.VxLab.recordUsage?.("qr-gen", "export", "completed", {
+              quantity: 1,
+              output_bytes: blob.size,
+              metadata: { format: extension, size, paid_with_vx: Boolean(exportOptions.vxCost) },
+            })).catch(error => console.warn("[qrgen] usage logging failed", error));
             VxLab.recordEvent("qr-gen", "export", exportOptions.vxCost ? `${extension.toUpperCase()} exported via VX` : `${extension.toUpperCase()} exported`);
             VxLab.savePreset("qr-gen", {
               mode: state.mode,
@@ -1440,6 +1466,10 @@
       await exportQr.download({ name: fileNameForState(state), extension });
       incrementUsage();
       if (window.VxLab) {
+        await Promise.resolve(window.VxLab.recordUsage?.("qr-gen", "export", "completed", {
+          quantity: 1,
+          metadata: { format: extension, size, paid_with_vx: Boolean(exportOptions.vxCost) },
+        })).catch(error => console.warn("[qrgen] usage logging failed", error));
         VxLab.recordEvent("qr-gen", "export", exportOptions.vxCost ? `${extension.toUpperCase()} exported via VX` : `${extension.toUpperCase()} exported`);
         VxLab.savePreset("qr-gen", {
           mode: state.mode,
@@ -1457,7 +1487,7 @@
       showExportSuccess();
     } catch (err) {
       console.error("[qrgen] export failed", err);
-      setMessage("Could not export this QR. Try PNG standard or simplify the design.", "err");
+      setMessage(getLang() === "pt" ? "Não foi possível exportar este QR. Tente PNG padrão ou simplifique o design." : "Could not export this QR. Try PNG standard or simplify the design.", "err", false);
     } finally {
       if (btn) {
         btn.disabled = false;
@@ -1469,10 +1499,10 @@
   function setMessage(text, kind, clearLater = true) {
     const el = $("qgMessage");
     if (!el) return;
+    clearTimeout(setMessage.timer);
     el.textContent = text || "";
     el.dataset.kind = kind || "";
     if (clearLater && text) {
-      clearTimeout(setMessage.timer);
       setMessage.timer = setTimeout(() => {
         if (el.textContent === text) {
           el.textContent = "";
@@ -1493,7 +1523,15 @@
   }
 
   function saveProjects(rows) {
-    try { localStorage.setItem(QRGEN_STORAGE_KEY, JSON.stringify(rows)); } catch (_) {}
+    try {
+      localStorage.setItem(QRGEN_STORAGE_KEY, JSON.stringify(rows));
+      return true;
+    } catch (_) {
+      setMessage(getLang() === "pt"
+        ? "Não foi possível salvar. O armazenamento deste navegador está cheio ou indisponível."
+        : "Could not save. Browser storage is full or unavailable.", "err", false);
+      return false;
+    }
   }
 
   function clearRestoreParam(name) {
@@ -1505,7 +1543,7 @@
     } catch (_) {}
   }
 
-  function restoreProjectFromUrl() {
+  function restoreProjectFromUrl(finalAttempt) {
     let projectId = "";
     try {
       projectId = new URLSearchParams(window.location.search).get("project") || "";
@@ -1513,12 +1551,15 @@
     if (!projectId) return false;
 
     const row = getProjects().find((item) => item?.id === projectId);
-    clearRestoreParam("project");
     if (!row) {
-      setMessage(tq("projects.not_found", "Saved project was not found in this browser."), "warn");
+      if (finalAttempt || !getAuthToken()) {
+        clearRestoreParam("project");
+        setMessage(tq("projects.not_found", "Saved project was not found in this workspace."), "warn");
+      }
       return false;
     }
 
+    clearRestoreParam("project");
     activeProjectId = row.id;
     applyState(row.state);
     setMessage(tq("projects.loaded", "Project loaded."), "ok");
@@ -1528,7 +1569,7 @@
   function saveProject() {
     const state = getState();
     const rows = getProjects();
-    if (currentPlan === "free" && !activeProjectId && rows.length >= SAVE_LIMIT_FREE) {
+    if (currentPlan === "free" && !rows.some((row) => row.id === activeProjectId) && rows.length >= SAVE_LIMIT_FREE) {
       setMessage(`Free project limit reached (${SAVE_LIMIT_FREE}). QRGen Launch unlocks more saved drafts.`, "warn");
       return;
     }
@@ -1539,6 +1580,8 @@
       logoDataUrl: state.logoDataUrl && state.logoDataUrl.length < 700000 ? state.logoDataUrl : ""
     };
 
+    const previousProjectId = activeProjectId;
+    if (activeProjectId && !rows.some((row) => row.id === activeProjectId)) activeProjectId = null;
     if (activeProjectId) {
       const idx = rows.findIndex((row) => row.id === activeProjectId);
       if (idx >= 0) {
@@ -1555,11 +1598,30 @@
       });
     }
 
-    saveProjects(rows);
+    if (!saveProjects(rows)) {
+      activeProjectId = previousProjectId;
+      return;
+    }
     const savedProject = rows.find((item) => item.id === activeProjectId);
     if (savedProject && window.VxLab?.syncArtifact) VxLab.syncArtifact("qr-project", savedProject);
+    if (savedProject) {
+      window.VxContinuity?.record?.({
+        surface: "qrgen",
+        resourceKey: savedProject.id,
+        title: savedProject.name || "QR project",
+        detail: savedProject.state?.mode === "dynamic" ? "Managed QR campaign ready to continue." : "QR design saved and ready to continue.",
+        path: `/qrgen/?project=${encodeURIComponent(savedProject.id)}`,
+        actionLabel: "Continue design",
+        status: "draft",
+        metadata: { mode: savedProject.state?.mode || "static" }
+      });
+    }
     renderProjects();
     if (window.VxLab) {
+      window.VxLab.recordUsage?.("qr-gen", "save", "completed", {
+        quantity: 1,
+        metadata: { mode: state.mode, format: state.exportFormat },
+      });
       VxLab.recordEvent("qr-gen", "save", "QR draft saved");
       VxLab.savePreset("qr-gen", {
         mode: state.mode,
@@ -1593,9 +1655,9 @@
     setValue("qgBgColor", state.bgColor || "#ffffff");
     setValue("qgPreviewSize", state.previewSize || 320);
     setValue("qgExportSize", state.exportSize || 1024);
-    setValue("qgMargin", state.margin || 12);
+    setValue("qgMargin", state.margin ?? 12);
     setValue("qgLogoSize", state.logoSize || 0.22);
-    setValue("qgLogoMargin", state.logoMargin || 10);
+    setValue("qgLogoMargin", state.logoMargin ?? 10);
     setValue("qgErrorCorrection", state.errorCorrection || "H");
     setValue("qgExportFormat", state.exportFormat || "png");
     const transparent = $("qgTransparent");
@@ -1668,6 +1730,16 @@
     if (action === "load") {
       activeProjectId = id;
       applyState(row.state);
+      window.VxContinuity?.record?.({
+        surface: "qrgen",
+        resourceKey: row.id,
+        title: row.name || "QR project",
+        detail: row.state?.mode === "dynamic" ? "Managed QR campaign ready to continue." : "QR design ready to continue.",
+        path: `/qrgen/?project=${encodeURIComponent(row.id)}`,
+        actionLabel: "Continue design",
+        status: "draft",
+        metadata: { mode: row.state?.mode || "static" }
+      });
       setMessage(tq("projects.loaded", "Project loaded."), "ok");
     }
 
@@ -1678,7 +1750,7 @@
     }
 
     if (action === "delete") {
-      saveProjects(rows.filter((item) => item.id !== id));
+      if (!saveProjects(rows.filter((item) => item.id !== id))) return;
       if (window.VxLab?.deleteArtifact) VxLab.deleteArtifact("qr-project", id);
       if (activeProjectId === id) activeProjectId = null;
       renderProjects();
@@ -1808,6 +1880,18 @@
       reader.readAsDataURL(file);
     });
 
+    ["qgExportFormat", "qgExportSize", "qgTransparent"].forEach((id) => {
+      $(id)?.addEventListener("change", () => {
+        if (id === "qgExportFormat" && $("qgExportFormat").value === "png") {
+          setValue("qgExportSize", "1024");
+        }
+        if (id === "qgExportSize" && Number($("qgExportSize").value) > 1024
+            && $("qgExportFormat").value === "png") {
+          setValue("qgExportFormat", "png-hd");
+        }
+        schedulePreview();
+      });
+    });
     $("qgExportBtn")?.addEventListener("click", exportFinal);
     $("qgSaveBtn")?.addEventListener("click", saveProject);
     $("qgLogoutBtn")?.addEventListener("click", signOutQrGen);
@@ -1860,6 +1944,11 @@
       currentCurrency = normalizeCurrency(event.detail?.code || event.detail?.currency || currentCurrency);
       syncCurrencyButtons();
       renderPlans();
+    });
+
+    window.addEventListener("vx:lab-cloud-synced", () => {
+      renderProjects();
+      restoreProjectFromUrl(true);
     });
   }
 
