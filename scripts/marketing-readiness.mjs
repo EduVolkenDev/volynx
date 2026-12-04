@@ -6,7 +6,6 @@ const siteUrl = "https://volynx.world";
 
 const acquisitionRoutes = [
   "/",
-  "/platform/",
   "/signal-drop/",
   "/tiktok/",
   "/volynx-launch/",
@@ -34,6 +33,8 @@ const privateRoutes = [
   "/profile/",
   "/recarregar/",
 ];
+
+const redirects = new Map([["/platform/", "/"]]);
 
 const toOutputFile = (route) =>
   resolve("dist", route === "/" ? "index.html" : `${route.slice(1)}index.html`);
@@ -83,10 +84,21 @@ for (const route of privateRoutes) {
   }
 }
 
+const redirectRules = await readFile(resolve("public/_redirects"), "utf8");
+for (const [route, target] of redirects) {
+  const expectedRule = `${route} ${target} 301`;
+  if (!redirectRules.split("\n").some((line) => line.trim() === expectedRule)) {
+    failures.push({ route, issue: `missing permanent redirect to ${target}` });
+  }
+  if (sitemap.includes(`${siteUrl}${route}`)) {
+    failures.push({ route, issue: "redirect must not appear in sitemap" });
+  }
+}
+
 if (failures.length) {
   console.error("Marketing readiness check failed:");
   for (const failure of failures) console.error(`- ${failure.route}: ${failure.issue}`);
   process.exitCode = 1;
 } else {
-  console.log(`Marketing readiness passed: ${acquisitionRoutes.length} acquisition routes and ${privateRoutes.length} private routes checked.`);
+  console.log(`Marketing readiness passed: ${acquisitionRoutes.length} acquisition routes, ${privateRoutes.length} private routes and ${redirects.size} redirects checked.`);
 }

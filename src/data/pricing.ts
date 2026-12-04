@@ -455,7 +455,7 @@ export const sitePricing = {
       description: { pt: 'Para power users, estúdios e operações que precisam do melhor conjunto completo.', en: 'For power users, studios, and operations that need the strongest complete setup.' },
       price: { GBP: '£82', EUR: '€96', BRL: 'R$549' },
       billing: { pt: '/mês', en: '/month' },
-      savings: { pt: 'Compare os planos incluídos', en: 'Compare included plans' },
+      savings: { pt: 'Economize vs. separado', en: 'Save vs. separate' },
       cta: { pt: 'Assinar Complete', en: 'Get Complete' }
     }
   ],

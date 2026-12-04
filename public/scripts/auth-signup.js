@@ -267,4 +267,6 @@ function showCheckEmail(email, { autoConfirmed = false } = {}) {
       resendBtn.disabled = false;
     }
   });
+
+  btn.disabled = false;
 })();
