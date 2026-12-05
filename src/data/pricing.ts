@@ -336,8 +336,8 @@ export const sitePricing = {
       billing: { pt: 'sem custo', en: 'no cost' },
       cta: { pt: 'Começar grátis', en: 'Start free' },
       features: {
-        pt: ['6 ferramentas com limites diários', 'armazenamento local', 'processamento básico'],
-        en: ['6 tools with daily limits', 'local storage', 'basic processing']
+        pt: ['ferramentas com limites diários', 'armazenamento local', 'processamento básico'],
+        en: ['tools with daily limits', 'local storage', 'basic processing']
       }
     },
     {
