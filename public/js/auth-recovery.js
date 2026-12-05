@@ -103,6 +103,7 @@
     var email = document.getElementById('email').value.trim();
     if (!email) return;
     var btn = document.getElementById('submitBtn');
+    if (btn.disabled) return;
     var msg = document.getElementById('msg');
     btn.disabled = true;
     msg.setAttribute('role', 'status');
@@ -122,6 +123,7 @@
         : text('Could not send the link. Please try again.', 'Não foi possível enviar o link. Tente novamente.');
     } finally { btn.disabled = false; }
   });
+  document.getElementById('submitBtn').disabled = false;
   resetForm.addEventListener('submit', async function (event) {
     event.preventDefault();
     if (!session || save.disabled) return;

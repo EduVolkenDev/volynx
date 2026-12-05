@@ -156,6 +156,7 @@ function createAuthClient(cfg) {
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (btn.disabled) return;
 
     const email = String(emailEl.value || "").trim();
     const password = String(passEl.value || "");
@@ -189,4 +190,5 @@ function createAuthClient(cfg) {
       btn.disabled = false;
     }
   });
+  btn.disabled = false;
 })();
