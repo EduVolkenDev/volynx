@@ -451,11 +451,15 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
     let failedBatchItems = [];
     let batchBusy = false;
     let retryRequested = false;
+    let failedRecipe = "";
+    function batchRecipe() {
+      return JSON.stringify([toolEl.value, scaleEl.value, fmtEl.value, qualityEl.value, bgFormatEl?.value, bgFillEl?.value, bgFillColorEl?.value, compressionTargetBytes()]);
+    }
     const retryBatchBtn = document.getElementById("retryBatchBtn");
     function syncRetryButton() {
       const pt = (localStorage.getItem("volynx_lang") || "en").toLowerCase().startsWith("pt");
       retryBatchBtn.hidden = !failedBatchItems.length;
-      retryBatchBtn.disabled = batchBusy || runBtn.disabled;
+      retryBatchBtn.disabled = batchBusy || runBtn.disabled || failedRecipe !== batchRecipe();
       retryBatchBtn.textContent = `${pt ? "Reprocessar falhas" : "Retry failed files"} (${failedBatchItems.length})`;
     }
     let singleOutBlob = null;
@@ -1286,6 +1290,7 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
       if (downloadBtn) downloadBtn.disabled = true;
       processedResults = [];
       failedBatchItems = [];
+      failedRecipe = "";
       syncRetryButton();
       singleOutBlob = null;
       setResultHint("");
@@ -1610,11 +1615,12 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
 
     async function processOne(item, tool, scale, mime, quality) {
       const img = await fileToImage(item.file);
+      let processingCanvas = null;
+      try {
       item.width = img.naturalWidth || img.width;
       item.height = img.naturalHeight || img.height;
       item.hasTransparency = imageHasTransparency(img, item.file.type);
 
-      try {
       if (tool === "bg-remove") {
         const bgMime = bgFormatEl?.value || "image/png";
         const fillValue = bgFillEl?.value || "transparent";
@@ -1665,6 +1671,7 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
       const h = img.height;
 
       const canvas = document.createElement("canvas");
+      processingCanvas = canvas;
       const ctx = canvas.getContext("2d");
 
       if (!ctx) {
@@ -1684,7 +1691,8 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
         if (upscaleResult.canvas) {
           canvas.width = upscaleResult.canvas.width;
           canvas.height = upscaleResult.canvas.height;
-          ctx.drawImage(upscaleResult.canvas, 0, 0);
+          try { ctx.drawImage(upscaleResult.canvas, 0, 0); }
+          finally { upscaleResult.canvas.width = 0; upscaleResult.canvas.height = 0; }
         } else {
           // Explicit fallback: high-quality browser interpolation, not AI.
           canvas.width = w * scale;
@@ -1755,9 +1763,10 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
         // Release the decoded bitmap as soon as this queue item is complete.
         // The output blob is retained for the explicit download action, but
         // source Image objects and their backing surfaces are not.
+        if (processingCanvas) { processingCanvas.width = 0; processingCanvas.height = 0; }
         img.onload = null;
         img.onerror = null;
-        img.src = "";
+        img.removeAttribute("src");
       }
     }
 
@@ -1929,8 +1938,10 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
       await loadFiles(files);
     });
 
+    document.addEventListener("change", syncRetryButton);
+    document.addEventListener("input", syncRetryButton);
     retryBatchBtn.addEventListener("click", () => {
-      if (batchBusy || !failedBatchItems.length || runBtn.disabled) return;
+      if (batchBusy || !failedBatchItems.length || retryBatchBtn.disabled) return;
       retryRequested = true;
       runBtn.click();
     });
@@ -1942,6 +1953,8 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
       const batch = (retry ? failedBatchItems : loadedImages).slice();
       if (!batch.length) return;
       batchBusy = true;
+      const settings = Array.from(document.querySelectorAll("input, select")).filter(el => !el.disabled);
+      settings.forEach(el => { el.disabled = true; });
       syncRunAvailability();
       try {
       await proReady;
@@ -2008,6 +2021,7 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
       if (!retry) processedResults = [];
       singleOutBlob = null;
       failedBatchItems = [];
+      failedRecipe = batchRecipe();
       const failures = [];
       const successfulThisRun = [];
       try {
@@ -2279,6 +2293,7 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
       }
       } finally {
         batchBusy = false;
+        settings.forEach(el => { el.disabled = false; });
         syncRunAvailability();
       }
     });
@@ -2307,11 +2322,22 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
 
       const zip = new window.JSZip();
 
+      const names = new Set();
       for (const result of processedResults) {
-        zip.file(`${result.baseName}.${result.extension}`, result.blob);
+        let name = `${result.baseName}.${result.extension}`;
+        let suffix = 2;
+        while (names.has(name.toLowerCase())) name = `${result.baseName}-${suffix++}.${result.extension}`;
+        names.add(name.toLowerCase());
+        zip.file(name, result.blob);
       }
 
-      const zipBlob = await zip.generateAsync({ type: "blob" });
+      let zipBlob;
+      try { zipBlob = await zip.generateAsync({ type: "blob", streamFiles: true }); }
+      catch (error) {
+        console.error("[iMage Suite] ZIP export failed", error);
+        labNotify("ZIP export failed", String(error?.message || error), "error");
+        return;
+      }
 
       const a = document.createElement("a");
       const url = URL.createObjectURL(zipBlob);
