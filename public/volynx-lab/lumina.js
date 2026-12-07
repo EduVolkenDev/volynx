@@ -373,7 +373,7 @@ function localLumina(text, selectedMode, selectedLanguage) {
 }
 
 async function getConfig() {
-  const response = await fetch("/config.json", { cache: "no-store" });
+  const response = await fetch("/config.json", { cache: "no-store", signal: AbortSignal.timeout(10000) });
   if (!response.ok) throw new Error("Config unavailable");
   return response.json();
 }
@@ -386,6 +386,7 @@ async function callLuminaAi(text, selectedMode, selectedLanguage) {
   if (!token) throw new Error("Sign in to use Lumina AI; local mode is ready");
 
   const response = await fetch(`${functionsUrl}/ai-tools`, {
+    signal: AbortSignal.timeout(90000),
     method: "POST",
     headers: {
       "content-type": "application/json",
@@ -409,7 +410,9 @@ async function callLuminaAi(text, selectedMode, selectedLanguage) {
   return parseSections(data.result);
 }
 
+let luminaRunning = false;
 async function runLumina(nextMode) {
+  if (luminaRunning) return;
   const text = input.value.trim();
   if (!text) {
     input.focus();
@@ -430,6 +433,7 @@ async function runLumina(nextMode) {
     return;
   }
 
+  luminaRunning = true;
   actions.forEach((button) => { button.disabled = true; });
   setStatus(tr("lumina.runtime.processing", "Illuminating with AI..."), "loading");
   window.VxLab?.track?.("lumina", "process_started", { mode: selectedMode, language: selectedLanguage });
@@ -440,10 +444,10 @@ async function runLumina(nextMode) {
     if (!hasPaidPlan()) setUses(getUses() + 1);
     renderCards(sections);
     saveLuminaHistory("ai", sections, selectedMode, selectedLanguage, text);
-    await window.VxLab?.recordUsage?.("lumina", "generate", "completed", {
+    Promise.resolve().then(() => window.VxLab?.recordUsage?.("lumina", "generate", "completed", {
       quantity: 1,
       metadata: { source: "ai", mode: selectedMode, language: selectedLanguage },
-    });
+    })).catch(console.warn);
     setStatus(tr("lumina.runtime.ai_active", "AI active"), "ok");
     if (window.VxLab) {
       VxLab.recordEvent("lumina", "ai", `${selectedMode} · ${selectedLanguage}`);
@@ -453,10 +457,10 @@ async function runLumina(nextMode) {
     const sections = localLumina(text, selectedMode, selectedLanguage);
     renderCards(sections);
     saveLuminaHistory("fallback", sections, selectedMode, selectedLanguage, text);
-    await window.VxLab?.recordUsage?.("lumina", "generate", "completed", {
+    Promise.resolve().then(() => window.VxLab?.recordUsage?.("lumina", "generate", "completed", {
       quantity: 1,
       metadata: { source: "local_fallback", mode: selectedMode, language: selectedLanguage },
-    });
+    })).catch(console.warn);
     const noAiBalance = error?.message === "insufficient_balance";
     setStatus(noAiBalance
       ? tr("lumina.runtime.ai_limit", "AI quota is used. Showing private local mode; add VX to continue with AI.")
@@ -469,6 +473,7 @@ async function runLumina(nextMode) {
       VxLab.savePreset("lumina", { mode: selectedMode, language: selectedLanguage });
     }
   } finally {
+    luminaRunning = false;
     actions.forEach((button) => { button.disabled = false; });
     delete output.dataset.loading;
   }
