@@ -178,6 +178,7 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
           <p id="upscaleHint" class="fmt-hint upscale-hint" hidden aria-live="polite"></p>
           <p id="fmtHint" class="fmt-hint" hidden></p>
           <button id="runBtn" class="btn" type="button" disabled style="margin-top:16px" data-i18n="suite.btn_process">Process</button>
+          <button id="retryBatchBtn" class="btn" type="button" hidden disabled style="margin-top:8px">Retry failed files</button>
 
           <div id="proStatus" class="pro-status" aria-live="polite"></div>
 
@@ -447,6 +448,16 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
     let isPro = false;
     let loadedImages = [];
     let processedResults = [];
+    let failedBatchItems = [];
+    let batchBusy = false;
+    let retryRequested = false;
+    const retryBatchBtn = document.getElementById("retryBatchBtn");
+    function syncRetryButton() {
+      const pt = (localStorage.getItem("volynx_lang") || "en").toLowerCase().startsWith("pt");
+      retryBatchBtn.hidden = !failedBatchItems.length;
+      retryBatchBtn.disabled = batchBusy || runBtn.disabled;
+      retryBatchBtn.textContent = `${pt ? "Reprocessar falhas" : "Retry failed files"} (${failedBatchItems.length})`;
+    }
     let singleOutBlob = null;
     let previewUrl = "";
 
@@ -1087,7 +1098,8 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
       if (!runBtn) return;
       const outputTooLarge = toolEl?.value === "upscale"
         && getLargestRequestedOutputPixels() > MAX_LOCAL_UPSCALE_PIXELS;
-      runBtn.disabled = !loadedImages.length || outputTooLarge || (toolEl?.value === "bg-remove" && isBgRemoveLocked());
+      runBtn.disabled = batchBusy || !loadedImages.length || outputTooLarge || (toolEl?.value === "bg-remove" && isBgRemoveLocked());
+      syncRetryButton();
     }
 
     function updateUpscaleHint() {
@@ -1273,6 +1285,8 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
       if (outMeta) outMeta.textContent = "—";
       if (downloadBtn) downloadBtn.disabled = true;
       processedResults = [];
+      failedBatchItems = [];
+      syncRetryButton();
       singleOutBlob = null;
       setResultHint("");
       setBgProgressHidden(true);
@@ -1329,6 +1343,7 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
     }
 
     async function loadFiles(files) {
+      if (batchBusy) return;
       const validFiles = files.filter((file) => file && file.type && file.type.startsWith("image/"));
 
       loadedImages = [];
@@ -1914,9 +1929,21 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
       await loadFiles(files);
     });
 
-    runBtn.addEventListener("click", async () => {
-      if (!loadedImages.length) return;
+    retryBatchBtn.addEventListener("click", () => {
+      if (batchBusy || !failedBatchItems.length || runBtn.disabled) return;
+      retryRequested = true;
+      runBtn.click();
+    });
 
+    runBtn.addEventListener("click", async () => {
+      if (batchBusy || !loadedImages.length) return;
+      const retry = retryRequested;
+      retryRequested = false;
+      const batch = (retry ? failedBatchItems : loadedImages).slice();
+      if (!batch.length) return;
+      batchBusy = true;
+      syncRunAvailability();
+      try {
       await proReady;
 
       const tool = toolEl.value;
@@ -1930,7 +1957,7 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
       const shouldCheckPermission = tool === "bg-remove" ? true : !isPro;
 
       if (shouldCheckPermission) {
-        const perm = await checkToolPermission(permissionTool, loadedImages.length, {
+        const perm = await checkToolPermission(permissionTool, batch.length, {
           allowLocalFallback: tool !== "bg-remove",
         });
         if (!perm.allowed) {
@@ -1978,11 +2005,11 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
 
       runBtn.disabled = true;
       downloadBtn.disabled = true;
-      processedResults = [];
+      if (!retry) processedResults = [];
       singleOutBlob = null;
-
-      const batch = loadedImages.slice();
+      failedBatchItems = [];
       const failures = [];
+      const successfulThisRun = [];
       try {
         for (let i = 0; i < batch.length; i++) {
           setDropMessage(copy("suite.drop_processing", "Processing {current}/{total}...", {
@@ -1993,8 +2020,10 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
           try {
             const result = await processOne(batch[i], tool, scale, mime, quality);
             processedResults.push(result);
+            successfulThisRun.push(result);
             if (processedResults.length === 1) setPreviewBlob(result.blob);
           } catch (error) {
+            failedBatchItems.push(batch[i]);
             failures.push({ name: batch[i].file.name, reason: error instanceof Error ? error.message : String(error) });
             console.warn("[iMage Suite] File processing failed", batch[i].file.name, error);
           }
@@ -2171,21 +2200,21 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
         }
 
         if (failures.length) {
-          setDropMessage(`${processedResults.length}/${batch.length} ${pt ? "processados" : "processed"} • ${failures.length} ${pt ? "falharam" : "failed"}`);
+          setDropMessage(`${successfulThisRun.length}/${batch.length} ${pt ? "processados" : "processed"} • ${failures.length} ${pt ? "falharam" : "failed"}`);
           setResultHint(`${pt ? "Os arquivos concluídos estão disponíveis para download." : "Completed files are available to download."} ${failureSummary}`, "warning");
         }
         downloadBtn.disabled = false;
 
         // Log ALL users (free + pro) — pro just doesn't get a quota check.
         // We still need per-tool call counts for analytics + total API calls.
-        logToolUsage("image-suite", processedResults.length);
+        if (successfulThisRun.length) logToolUsage("image-suite", successfulThisRun.length);
         // Usage telemetry is non-critical. Do not hold the completed image
         // hostage to a remote analytics request that may be slow or never
         // resolve (for example when the provider is unavailable).
-        Promise.resolve().then(() => window.VxLab?.recordUsage?.("image-suite", tool, "completed", {
-          quantity: processedResults.length,
-          input_bytes: processedResults.reduce((sum, result) => sum + (Number(result.inputBytes) || 0), 0),
-          output_bytes: processedResults.reduce((sum, result) => sum + (Number(result.outputBytes) || 0), 0),
+        if (successfulThisRun.length) Promise.resolve().then(() => window.VxLab?.recordUsage?.("image-suite", tool, "completed", {
+          quantity: successfulThisRun.length,
+          input_bytes: successfulThisRun.reduce((sum, result) => sum + (Number(result.inputBytes) || 0), 0),
+          output_bytes: successfulThisRun.reduce((sum, result) => sum + (Number(result.outputBytes) || 0), 0),
           metadata: { mode: tool },
         })).catch((error) => {
           console.warn("[iMage Suite] Usage telemetry did not complete.", error);
@@ -2201,8 +2230,8 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
           });
         }
 
-        if (tool === "bg-remove") {
-          const totalBgBytes = processedResults.reduce((sum, result) => sum + result.inputBytes, 0);
+        if (tool === "bg-remove" && successfulThisRun.length) {
+          const totalBgBytes = successfulThisRun.reduce((sum, result) => sum + result.inputBytes, 0);
           const cfg = await getConfig();
           const apiBase = (cfg.functionsUrl || cfg.apiBaseUrl || '').replace(/\/$/, '');
           const token = localStorage.getItem('volynx_access_token') || '';
@@ -2220,7 +2249,7 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
                 plan_at_time: cachedPlan || "free",
                 metadata: {
                   ...BG_REMOVAL_META,
-                  files: processedResults.length,
+                  files: successfulThisRun.length,
                   output_format: bgFormatEl?.value || "image/png",
                   fill: bgFillEl?.value || "transparent",
                 },
@@ -2242,12 +2271,15 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
           setResultHint("");
         }
       } finally {
-        runBtn.disabled = false;
         // Always release the progress widget — without this, errors mid-
         // process or any path that didn't reach updateProgressUI(100,"done")
         // left "Loading AI model..." stuck on screen even after the image
         // was visibly processed.
         setBgProgressHidden(true);
+      }
+      } finally {
+        batchBusy = false;
+        syncRunAvailability();
       }
     });
 
