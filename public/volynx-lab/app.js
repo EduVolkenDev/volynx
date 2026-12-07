@@ -128,6 +128,9 @@ const stats      = document.getElementById('stats');
 
 let files = [];
 let converted = [];
+let converting = false;
+const resultUrls = new Set();
+function releaseResultUrls() { for (const url of resultUrls) URL.revokeObjectURL(url); resultUrls.clear(); }
 
 /* ===== Quality label ===== */
 qualityIn.addEventListener('input', () => {
@@ -160,6 +163,7 @@ fileInput.addEventListener('change', () => {
 });
 
 function addFiles(incoming) {
+  if (converting) return;
   incoming.forEach(f => {
     if (!files.find(x => x.name === f.name && x.size === f.size)) files.push(f);
   });
@@ -171,6 +175,7 @@ function addFiles(incoming) {
 
 /* ===== Render file list ===== */
 function renderList() {
+  releaseResultUrls();
   list.innerHTML = '';
   converted = [];
   zipBtn.disabled = true;
@@ -180,14 +185,16 @@ function renderList() {
     li.className = 'item';
     li.dataset.index = i;
     li.innerHTML = `
-      <span class="item__name">${f.name}</span>
+      <span class="item__name"></span>
       <div class="item__actions">
         <span class="item__meta">${formatSize(f.size)}</span>
         <span class="item__status" id="status-${i}">—</span>
         <button class="item__remove" aria-label="Remover">✕</button>
       </div>
     `;
+    li.querySelector('.item__name').textContent = f.name;
     li.querySelector('.item__remove').addEventListener('click', () => {
+      if (converting) return;
       files.splice(i, 1);
       renderList();
     });
@@ -250,10 +257,13 @@ window.VxLab?.restorePresetFromUrl?.('converter', applyConverterPreset, {
 
 /* ===== Convert ===== */
 convertBtn.addEventListener('click', async () => {
-  if (!files.length) return;
-
+  if (converting || !files.length) return;
+  converting = true;
   convertBtn.disabled = true;
+  zipBtn.disabled = true;
+  releaseResultUrls();
   converted = [];
+  try {
 
   // Check permission with file count
   const perm = await checkPermission('converter', files.length);
@@ -318,28 +328,35 @@ convertBtn.addEventListener('click', async () => {
 
   for (let i = 0; i < files.length; i++) {
     const statusEl = document.getElementById(`status-${i}`);
+    if (!statusEl) continue;
     statusEl.textContent = '⏳';
 
     try {
       const resolved = await resolveFile(files[i]);
       const blob = await convertImage(resolved, mime, quality, maxw);
-      const ext  = format === 'jpg' ? 'jpg' : format;
+      const ext = ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/avif': 'avif' })[blob.type];
+      if (!ext) throw new Error('Unsupported output format: ' + blob.type);
       const name = files[i].name.replace(/\.[^.]+$/, '') + '.' + ext;
 
       converted.push({ name, blob });
 
       const url = URL.createObjectURL(blob);
-      statusEl.innerHTML = `✅ ${formatSize(blob.size)} <a href="${url}" download="${name}" class="link">↓ baixar</a>`;
+      resultUrls.add(url);
+      statusEl.textContent = `✅ ${formatSize(blob.size)} `;
+      const link = document.createElement("a");
+      link.href = url; link.download = name; link.className = "link"; link.textContent = "↓ baixar";
+      statusEl.appendChild(link);
     } catch (err) {
-      statusEl.textContent = '❌ erro';
+      statusEl.textContent = '❌ ' + String(err?.message || err);
       console.error(files[i].name, err);
     }
   }
 
   // Log usage after successful conversion
   if (converted.length > 0) {
-    await logUsage('converter', converted.length);
-    await window.VxLab?.recordUsage?.('converter', 'convert', 'completed', { quantity: converted.length });
+    const count = converted.length;
+    Promise.resolve().then(() => logUsage('converter', count)).catch(console.warn);
+    Promise.resolve().then(() => window.VxLab?.recordUsage?.('converter', 'convert', 'completed', { quantity: count })).catch(console.warn);
     if (window.VxLab) {
       VxLab.recordEvent('converter', 'convert', `${converted.length} file(s) converted to ${format.toUpperCase()}`);
       VxLab.savePreset('converter', {
@@ -350,8 +367,8 @@ convertBtn.addEventListener('click', async () => {
     }
   }
 
-  convertBtn.disabled = false;
-  if (converted.length > 1) zipBtn.disabled = false;
+  } catch (error) { console.error(error); labNotify('Conversion failed', String(error?.message || error), 'error'); }
+  finally { converting = false; convertBtn.disabled = false; zipBtn.disabled = converted.length < 2; }
 });
 
 async function resolveFile(file) {
@@ -391,15 +408,17 @@ async function convertImage(file, mime, quality, maxw) {
       }
 
       const canvas = document.createElement('canvas');
+      try {
       canvas.width  = w;
       canvas.height = h;
       canvas.getContext('2d').drawImage(img, 0, 0, w, h);
 
       canvas.toBlob(
-        (blob) => blob ? resolve(blob) : reject(new Error('toBlob falhou')),
+        (blob) => { canvas.width = canvas.height = 0; img.removeAttribute('src'); if (blob) resolve(blob); else reject(new Error('Image encoding failed')); },
         mime,
         quality
       );
+      } catch (error) { canvas.width = canvas.height = 0; img.removeAttribute('src'); reject(error); }
     };
 
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Error loading image')); };
@@ -414,27 +433,30 @@ zipBtn.addEventListener('click', async () => {
   zipBtn.disabled = true;
   zipBtn.textContent = 'Gerando ZIP…';
 
+  try {
   const zip = new JSZip();
-  converted.forEach(({ name, blob }) => zip.file(name, blob));
+  const names = new Set();
+  converted.forEach(({ name, blob }) => { const dot = name.lastIndexOf('.'); const stem = name.slice(0,dot), ext = name.slice(dot); let unique = name, n = 2; while (names.has(unique.toLowerCase())) unique = stem + '-' + n++ + ext; names.add(unique.toLowerCase()); zip.file(unique, blob); });
 
-  const content = await zip.generateAsync({ type: 'blob' });
+  const content = await zip.generateAsync({ type: 'blob', streamFiles: true });
   const a = Object.assign(document.createElement('a'), {
     href: URL.createObjectURL(content),
     download: 'volynx-converted.zip'
   });
   a.click();
-  URL.revokeObjectURL(a.href);
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   if (window.VxLab) {
     VxLab.recordEvent('converter', 'download', `${converted.length} file ZIP downloaded`);
     VxLab.notifySuccess?.({ kind: 'download', tool: 'converter', event: 'converted_zip_download_success' });
   }
 
-  zipBtn.disabled = false;
-  zipBtn.textContent = 'Baixar ZIP';
+  } catch (error) { labNotify('ZIP export failed', String(error?.message || error), 'error'); }
+  finally { zipBtn.disabled = converted.length < 2; zipBtn.textContent = 'Baixar ZIP'; }
 });
 
 /* ===== Clear ===== */
 clearBtn.addEventListener('click', () => {
+  if (converting) return;
   files = [];
   converted = [];
   zipBtn.disabled = true;
