@@ -1680,9 +1680,9 @@ const pageDescription = "Browse curated VOLYNX icon packs, preview every collect
         console.error("[icons-store] asset showcase load failed:", e);
         mount.innerHTML = `
           <article class="soon-panel">
-            <p class="soon-kicker">Asset showcase unavailable</p>
-            <h3>The new asset HTML could not be loaded.</h3>
-            <p>${e instanceof Error ? e.message : "Unknown error."}</p>
+            <p class="soon-kicker">${storeLang() === "pt" ? "Prévias indisponíveis" : "Previews unavailable"}</p>
+            <h3>${storeLang() === "pt" ? "Não foi possível carregar as prévias dos ícones." : "Icon previews could not load."}</h3>
+            <p>${storeLang() === "pt" ? "Recarregue a página para tentar novamente." : "Reload the page to try again."}</p>
           </article>
         `;
       }
@@ -2416,8 +2416,8 @@ const pageDescription = "Browse curated VOLYNX icon packs, preview every collect
       const closeLabel = L === "pt" ? "Fechar" : "Close";
       const requestHref = `${STORE_ROUTES.contact}?product=volynx-icons-store&intent=single-icon&icon=${encodeURIComponent(label)}&collection=${encodeURIComponent(category)}`;
       const description = L === "pt"
-        ? "Ícone novo carregado direto do HTML de assets da Icons Store."
-        : "New icon loaded directly from the Icons Store asset HTML.";
+        ? "Confira a prévia do ícone e escolha entre solicitar este desenho ou explorar os avulsos."
+        : "Preview this icon, then choose whether to request this design or explore individual icons.";
       const money = localizedMoney(ICON_PRICE_TIERS.budget.lookup) || ICON_PRICE_TIERS.budget.money;
       const buyLine = money || ICON_PRICE_TIERS.budget.vx;
 
