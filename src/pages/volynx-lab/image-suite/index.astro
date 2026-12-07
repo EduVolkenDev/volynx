@@ -1981,19 +1981,32 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
       processedResults = [];
       singleOutBlob = null;
 
+      const batch = loadedImages.slice();
+      const failures = [];
       try {
-        for (let i = 0; i < loadedImages.length; i++) {
+        for (let i = 0; i < batch.length; i++) {
           setDropMessage(copy("suite.drop_processing", "Processing {current}/{total}...", {
             current: i + 1,
-            total: loadedImages.length,
+            total: batch.length,
           }));
 
-          const result = await processOne(loadedImages[i], tool, scale, mime, quality);
-          processedResults.push(result);
-
-          if (i === 0) {
-            setPreviewBlob(result.blob);
+          try {
+            const result = await processOne(batch[i], tool, scale, mime, quality);
+            processedResults.push(result);
+            if (processedResults.length === 1) setPreviewBlob(result.blob);
+          } catch (error) {
+            failures.push({ name: batch[i].file.name, reason: error instanceof Error ? error.message : String(error) });
+            console.warn("[iMage Suite] File processing failed", batch[i].file.name, error);
           }
+          await yieldToBrowser();
+        }
+
+        const pt = (localStorage.getItem("volynx_lang") || "en").toLowerCase().startsWith("pt");
+        const failureSummary = failures.map(({ name, reason }) => `${name}: ${reason}`).join("; ");
+        if (!processedResults.length) {
+          setDropMessage(`${failures.length}/${batch.length} ${pt ? "falharam" : "failed"}`);
+          setResultHint(failureSummary, "warning");
+          return;
         }
 
         const totalOutBytes = processedResults.reduce((sum, result) => sum + result.blob.size, 0);
@@ -2157,6 +2170,12 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
           }));
         }
 
+        if (failures.length) {
+          setDropMessage(`${processedResults.length}/${batch.length} ${pt ? "processados" : "processed"} • ${failures.length} ${pt ? "falharam" : "failed"}`);
+          setResultHint(`${pt ? "Os arquivos concluídos estão disponíveis para download." : "Completed files are available to download."} ${failureSummary}`, "warning");
+        }
+        downloadBtn.disabled = false;
+
         // Log ALL users (free + pro) — pro just doesn't get a quota check.
         // We still need per-tool call counts for analytics + total API calls.
         logToolUsage("image-suite", processedResults.length);
@@ -2215,7 +2234,13 @@ const socialImage = "https://volynx.world/assets/newimagesuite.webp";
         console.error(error);
         labNotify("Processing failed", t("suite.alert_process_error", "iMage Suite could not process this image. Try a smaller file or another format."), "error");
         setDropMessage(t("suite.drop_error", "Error processing files"));
-        setResultHint("");
+        if (processedResults.length) {
+          singleOutBlob = processedResults.length === 1 ? processedResults[0].blob : null;
+          downloadBtn.disabled = false;
+          setResultHint((localStorage.getItem("volynx_lang") || "en").toLowerCase().startsWith("pt") ? "Os arquivos concluídos estão disponíveis para download." : "Completed files remain available for download.", "warning");
+        } else {
+          setResultHint("");
+        }
       } finally {
         runBtn.disabled = false;
         // Always release the progress widget — without this, errors mid-
