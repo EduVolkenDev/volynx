@@ -56,6 +56,9 @@
   var loadedImages     = [];  // [{ file, img, baseName }]
   var processedResults = [];  // [{ baseName, blob, width, height }]
   var singleBlob       = null;
+  var previewUrl = null;
+  var busy = false;
+  var loading = false;
 
   // ── File picker ──────────────────────────────────────────
   pickBtn.addEventListener('click', function () { fileInput.click(); });
@@ -96,11 +99,14 @@
   }
 
   async function loadFiles(files) {
+    if (busy || loading) return;
     var valid = files.filter(function (f) { return f && f.type && f.type.startsWith('image/'); });
     loadedImages     = [];
     processedResults = [];
     singleBlob       = null;
 
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = null;
     if (preview) preview.removeAttribute('src');
     if (outMeta) outMeta.textContent = '—';
     if (downloadBtn) downloadBtn.disabled = true;
@@ -113,19 +119,10 @@
     runBtn.disabled = true;
     setDropText('Loading ' + valid.length + ' file(s)…');
 
+    loading = true;
     try {
-      for (var i = 0; i < valid.length; i++) {
-        var f = valid[i];
-        var img = await fileToImage(f);
-        loadedImages.push({ file: f, img: img, baseName: f.name.replace(/\.[^/.]+$/, '') });
-      }
-    } catch (err) {
-      console.error(err);
-      labNotify('Image loading failed', 'Image Scaler could not read one of the selected files. Try another format or a smaller file.', 'error');
-      setDropText('Error — please try again');
-      runBtn.disabled = true;
-      return;
-    }
+      loadedImages = valid.map(function(f) { return { file: f, baseName: f.name.replace(/\.[^/.]+$/, '') }; });
+    } finally { loading = false; }
 
     var totalBytes = valid.reduce(function (s, f) { return s + f.size; }, 0);
     if (origMeta) origMeta.textContent = valid.length + ' file(s) · ' + fmtSize(totalBytes);
@@ -135,7 +132,9 @@
 
   // ── Run upscale ──────────────────────────────────────────
   runBtn.addEventListener('click', async function () {
-    if (!loadedImages.length) return;
+    if (busy || loading || !loadedImages.length) return;
+    busy = true;
+    try {
     runBtn.disabled = true;
     runBtn.textContent = 'Checking…';
     try {
@@ -198,6 +197,7 @@
       labNotify('AI upscale is Pro', 'AI upscale requires an upgrade. Image Scaler will continue with local mode for this run.');
     }
     await runLocal();
+    } finally { busy = false; runBtn.disabled = !loadedImages.length; runBtn.textContent = 'Process'; }
   });
 
   async function runLocal() {
@@ -212,29 +212,41 @@
     var smooth  = smoothChk  ? smoothChk.checked  : true;
     var ext     = format === 'image/jpeg' ? 'jpg' : format === 'image/webp' ? 'webp' : 'png';
 
+    var failures = [];
     try {
       for (var i = 0; i < loadedImages.length; i++) {
         var item = loadedImages[i];
         runBtn.textContent = 'Processing ' + (i + 1) + '/' + loadedImages.length + '…';
         setDropText('Processing ' + (i + 1) + '/' + loadedImages.length + '…');
 
-        var result = await upscaleOne(item, scale, format, sharpen, smooth);
-        processedResults.push(result);
-
-        // Show first result in preview
-        if (i === 0) {
-          preview.src = URL.createObjectURL(result.blob);
-        }
+        var img;
+        try {
+          if (item.file.size > 40 * 1024 * 1024) throw new Error('File exceeds 40 MB local safety limit');
+          var dimensions = await window.VxImageSafety?.inspectDimensions(item.file);
+          if (dimensions && dimensions.width * dimensions.height * scale * scale > 16000000) throw new Error('Output exceeds 16 MP local safety limit');
+          img = await fileToImage(item.file);
+          if (img.naturalWidth * img.naturalHeight * scale * scale > 16000000) throw new Error('Output exceeds 16 MP local safety limit');
+          var result = await upscaleOne({ ...item, img }, scale, format, sharpen, smooth);
+          processedResults.push(result);
+          if (processedResults.length === 1 && preview) {
+            if (previewUrl) URL.revokeObjectURL(previewUrl);
+            previewUrl = URL.createObjectURL(result.blob);
+            preview.src = previewUrl;
+          }
+        } catch (err) { failures.push(item.file.name + ': ' + String(err?.message || err)); }
+        finally { if (img) img.removeAttribute('src'); }
+        await new Promise(resolve => setTimeout(resolve, 0));
       }
 
       var totalOut = processedResults.reduce(function (s, r) { return s + r.blob.size; }, 0);
       outMeta.textContent = processedResults.length + ' file(s) · ' + fmtSize(totalOut) + ' (' + ext.toUpperCase() + ')';
 
       if (processedResults.length === 1) singleBlob = processedResults[0].blob;
-      await window.VxLab?.recordUsage?.('image-scaler', 'upscale', 'completed', {
+      downloadBtn.disabled = !processedResults.length;
+      if (processedResults.length) Promise.resolve().then(() => window.VxLab?.recordUsage?.('image-scaler', 'upscale', 'completed', {
         quantity: processedResults.length,
         output_bytes: totalOut,
-      });
+      })).catch(console.warn);
       if (window.VxLab) {
         VxLab.recordEvent('image-scaler', 'upscale', processedResults.length + ' file(s) upscaled');
         VxLab.savePreset('image-scaler', {
@@ -244,12 +256,14 @@
         });
       }
 
-      setDropText(processedResults.length + ' file(s) upscaled');
-      downloadBtn.disabled = false;
+      setDropText(processedResults.length + ' file(s) upscaled' + (failures.length ? ' · ' + failures.length + ' failed' : ''));
+      downloadBtn.disabled = !processedResults.length;
+      if (failures.length) labNotify('Batch completed with errors', failures.join('; '), 'warn');
     } catch (err) {
       console.error(err);
       labNotify('Processing failed', 'Image Scaler could not process this image. Try a smaller file or another format.', 'error');
       setDropText('Error — please try again');
+      downloadBtn.disabled = !processedResults.length;
     } finally {
       runBtn.disabled  = false;
       runBtn.textContent = 'Process';
@@ -289,8 +303,9 @@
       }
 
       dst.toBlob(function (blob) {
+        srcCanvas.width = srcCanvas.height = dst.width = dst.height = 0;
         if (!blob) { reject(new Error('Blob generation failed for ' + item.baseName)); return; }
-        resolve({ baseName: item.baseName, blob: blob, width: dstW, height: dstH });
+        resolve({ baseName: item.baseName, blob: blob, width: dstW, height: dstH, scale: scale, extension: blob.type === 'image/jpeg' ? 'jpg' : blob.type === 'image/webp' ? 'webp' : 'png' });
       }, format, 0.92);
     });
   }
@@ -336,7 +351,7 @@
     if (processedResults.length === 1 && singleBlob) {
       var a = document.createElement('a');
       a.href     = URL.createObjectURL(singleBlob);
-      a.download = processedResults[0].baseName + '-' + scale + 'x.' + ext;
+      a.download = processedResults[0].baseName + '-' + processedResults[0].scale + 'x.' + processedResults[0].extension;
       a.click();
       if (window.VxLab) {
         VxLab.recordEvent('image-scaler', 'download', a.download);
@@ -352,11 +367,16 @@
       return;
     }
     var zip = new window.JSZip();
+    var names = new Set();
     for (var i = 0; i < processedResults.length; i++) {
       var r = processedResults[i];
-      zip.file(r.baseName + '-' + scale + 'x.' + ext, r.blob);
+      var stem = r.baseName + '-' + r.scale + 'x', name = stem + '.' + r.extension, n = 2;
+      while (names.has(name.toLowerCase())) name = stem + '-' + n++ + '.' + r.extension;
+      names.add(name.toLowerCase()); zip.file(name, r.blob);
     }
-    var zipBlob = await zip.generateAsync({ type: 'blob' });
+    var zipBlob;
+    try { zipBlob = await zip.generateAsync({ type: 'blob', streamFiles: true }); }
+    catch (err) { labNotify('ZIP export failed', String(err?.message || err), 'error'); return; }
     var a2 = document.createElement('a');
     a2.href     = URL.createObjectURL(zipBlob);
     a2.download = 'volynx-scaler-batch.zip';
