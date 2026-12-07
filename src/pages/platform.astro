@@ -10,6 +10,10 @@ import HomeSignalStage from "../components/platform/HomeSignalStage.astro";
 import AdSlot from "../components/AdSlot.astro";
 import PrivacyPositionBanner from "../components/PrivacyPositionBanner.astro";
 import CommercePrice from "../components/CommercePrice.astro";
+import catalog from "../../public/assets/icons-store/catalog.json";
+import { iconCatalogStats } from "../lib/icon-catalog-stats";
+const catalogStats = iconCatalogStats(catalog);
+
 import { ROUTES, productPreviewHref } from "../data/routes";
 import { productOfferPreviewBySlug } from "../data/product-offers";
 
@@ -816,10 +820,10 @@ const homeAssistItems = [
           <div class="icons-store-copy">
             <span class="label label--pro" data-i18n="home2.icons_store_label">Premium Asset Vault</span>
             <h2 data-i18n="home2.icons_store_title">1,000+ premium icons. Now live.</h2>
-            <p data-i18n="home2.icons_store_desc">Nineteen curated icon packs, quality-gated one by one. Browse every collection, preview each pack, and pick the one that fits your product.</p>
+            <p data-i18n="home2.icons_store_desc">Browse icon families, preview each collection, and choose the designs that fit your product.</p>
             <div class="icons-store-stats">
-              <div><strong>1,000+</strong><span data-i18n="home2.icons_store_stat1">Icons</span></div>
-              <div><strong>19</strong><span data-i18n="home2.icons_store_stat2">Packs</span></div>
+              <div><strong data-icon-catalog-count="icons">{catalogStats.icons.toLocaleString("en")}</strong><span data-i18n="home2.icons_store_stat1">Icons</span></div>
+              <div><strong data-icon-catalog-count="families">{catalogStats.families}</strong><span data-i18n="home2.icons_store_stat2">Families</span></div>
               <div><strong>8</strong><span data-i18n="home2.icons_store_stat3">Styles</span></div>
             </div>
             <div class="hero-actions">

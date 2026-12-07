@@ -5,6 +5,10 @@ import FlagshipHeader from "../../../components/FlagshipHeader.astro";
 import FlagshipFooter from "../../../components/FlagshipFooter.astro";
 import { ROUTES } from "../../../data/routes";
 
+import catalog from "../../../../public/assets/icons-store/catalog.json";
+import { iconCatalogStats } from "../../../lib/icon-catalog-stats";
+const catalogStats = iconCatalogStats(catalog);
+
 const pageTitle = "VOLYNX Icon Vault";
 const pageDescription = "Browse curated VOLYNX icon packs, preview every collection, and open each pack without leaving the store.";
 ---
@@ -42,14 +46,11 @@ const pageDescription = "Browse curated VOLYNX icon packs, preview every collect
           </div>
           <div class="hero-stats">
             <div class="stat">
-              <!-- Static fallback: "1,000+" mirrors the home page promise. JS
-                   hydration will replace with the live count from catalog.json,
-                   but buyers never see "0" while waiting for hydration. -->
-              <span class="stat-number" id="heroIconCount">1,000+</span>
+              <span class="stat-number" id="heroIconCount" data-icon-catalog-count="icons">{catalogStats.icons.toLocaleString("en")}</span>
               <span class="stat-label" data-i18n="icons.hero_stat_library">Icons</span>
             </div>
             <div class="stat">
-              <span class="stat-number">23</span>
+              <span class="stat-number" data-icon-catalog-count="families">{catalogStats.families}</span>
               <span class="stat-label" data-i18n="icons.hero_stat_packs">Packs</span>
             </div>
             <div class="stat">
@@ -1003,6 +1004,7 @@ const pageDescription = "Browse curated VOLYNX icon packs, preview every collect
 
 
   <script>
+    import { COLLECTION_FAMILIES, collectionFamily, collectionGroupName, iconCatalogStats, isStorefrontIcon } from "../../../lib/icon-catalog-stats";
     // ===== STATE =====
     let isLoggedIn = false;
     let currentUser: { name: string; email: string } | null = null;
@@ -1195,29 +1197,8 @@ const pageDescription = "Browse curated VOLYNX icon packs, preview every collect
       "Abstract": { order: 99 },
     } as const;
 
-    const HIDDEN_STOREFRONT_COLLECTIONS = new Set(["Abstract"]);
-    const HIDDEN_COLLECTION_SHOWCASE = new Set(["Purple Icons"]);
     const CORE_COLLECTIONS = new Set(["Hyper Icons", "Glass Icons", "Iridescent", "Tech Icons"]);
     const COLLECTION_PREVIEW_LIMIT = 6;
-
-    const COLLECTION_FAMILIES = [
-      {
-        name: "Soft Spectrum",
-        collections: ["Soft Blue", "Soft Dark Blue", "Soft Green", "Soft Orange", "Soft Red"],
-        descriptor: { en: "5 colorways", pt: "5 cores" },
-      },
-      {
-        name: "Daily Essentials",
-        collections: ["Day by Day", "Daily Common", "Daily Common II"],
-        descriptor: { en: "3 everyday sets", pt: "3 conjuntos essenciais" },
-      },
-    ] as const;
-
-    function collectionFamily(collection: string) {
-      return COLLECTION_FAMILIES.find((family) =>
-        family.name === collection || family.collections.includes(collection as never)
-      );
-    }
 
     function collectionMembers(collection: string) {
       const family = collectionFamily(collection);
@@ -1715,7 +1696,7 @@ const pageDescription = "Browse curated VOLYNX icon packs, preview every collect
         const parsed = await res.json();
         if (!Array.isArray(parsed)) throw new Error("catalog.json is not an array");
         allIcons = parsed
-          .filter((icon) => !HIDDEN_STOREFRONT_COLLECTIONS.has(String(icon?.collection || "")))
+          .filter(isStorefrontIcon)
           .sort((a, b) => {
             const aOrder = COLLECTION_CURATION[a.collection as keyof typeof COLLECTION_CURATION]?.order ?? 999;
             const bOrder = COLLECTION_CURATION[b.collection as keyof typeof COLLECTION_CURATION]?.order ?? 999;
@@ -1741,12 +1722,13 @@ const pageDescription = "Browse curated VOLYNX icon packs, preview every collect
     }
 
     function updateStats() {
-      const total = allIcons.length;
-      const packs = getCollectionGroups().length;
+      const stats = iconCatalogStats(allIcons);
+      const total = stats.icons;
+      const packs = stats.families;
       const heroCount = document.getElementById('heroIconCount');
-      if (heroCount) heroCount.textContent = total.toLocaleString() + '+';
+      if (heroCount) heroCount.textContent = total.toLocaleString(storeLang() === "pt" ? "pt-BR" : "en");
       const statEls = document.querySelectorAll<HTMLElement>(".stat-number");
-      if (statEls[0]) statEls[0].textContent = total.toLocaleString() + '+';
+      if (statEls[0]) statEls[0].textContent = total.toLocaleString(storeLang() === "pt" ? "pt-BR" : "en");
       if (statEls[1]) statEls[1].textContent = String(packs);
       renderCollections();
     }
@@ -1996,9 +1978,8 @@ const pageDescription = "Browse curated VOLYNX icon packs, preview every collect
     function getCollectionGroups() {
       const groups = new Map<string, any[]>();
       allIcons.forEach(icon => {
-        const sourceName = icon.collection || icon.category || "Icon Pack";
-        if (HIDDEN_COLLECTION_SHOWCASE.has(sourceName)) return;
-        const name = collectionFamily(sourceName)?.name || sourceName;
+        const name = collectionGroupName(icon);
+        if (name === null) return;
         if (!groups.has(name)) groups.set(name, []);
         groups.get(name)?.push(icon);
       });
