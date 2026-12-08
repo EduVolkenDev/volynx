@@ -1,10 +1,13 @@
 .lab-runtime-mini {
-  display: inline-flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   min-height: 32px;
+  width: 250px;
   max-width: 100%;
-  padding: 6px 9px;
+  box-sizing: border-box;
+  padding: 6px 10px;
   border: 1px solid rgba(125, 249, 255, .16);
   border-radius: 999px;
   background: rgba(0, 0, 0, .22);
@@ -33,10 +36,14 @@
 }
 
 .lab-runtime-mini__label {
+  justify-self: center;
+  font-size: 9px;
   color: rgba(255, 255, 255, .52);
 }
 
 .lab-runtime-mini__state {
+  justify-self: end;
+  font-size: 14px;
   color: rgba(255, 255, 255, .86);
 }
 
@@ -91,8 +98,9 @@
 
 @media (max-width: 560px) {
   .lab-runtime-mini {
-    width: 100%;
-    justify-content: center;
+    width: 250px;
+    max-width: 100%;
+    gap: 8px;
   }
 
   .card__head .lab-runtime-mini,
@@ -101,8 +109,11 @@
     margin-left: 0;
   }
 
-  .lab-runtime-mini__label,
-  .lab-runtime-mini__state {
+  .lab-runtime-mini__label {
     font-size: 9px;
+  }
+
+  .lab-runtime-mini__state {
+    font-size: 13px;
   }
 }
