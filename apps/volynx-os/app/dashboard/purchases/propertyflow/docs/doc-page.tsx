@@ -15,7 +15,7 @@ import {
 import { isPropertyFlowTierId, previewDownloadsEnabled, verifyPropertyFlowSession } from "@/lib/propertyflow-commerce"
 import { getPropertyFlowPublicUrl } from "@/lib/volynx-public"
 
-type PropertyFlowDocViewProps = {
+type PropertyFlowDocRenderOptions = {
   slug: string
   searchParams?: Promise<Record<string, string | string[] | undefined>>
 }
@@ -119,7 +119,7 @@ async function resolveDocAccess(slug: string, searchParams: Record<string, strin
   redirectToProduct()
 }
 
-export async function PropertyFlowDocView({ slug, searchParams }: PropertyFlowDocViewProps) {
+export async function renderPropertyFlowDoc({ slug, searchParams }: PropertyFlowDocRenderOptions) {
   const doc = getDoc(slug)
   const source = readDoc(doc.file)
   const access = await resolveDocAccess(slug, await searchParams)

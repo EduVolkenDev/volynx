@@ -9,10 +9,10 @@ import { createClient } from '@supabase/supabase-js'
 
 // Run only against the specifically isolated, throwaway local Supabase stack.
 const workdir = process.env.VOLYNX_CONSOLE_E2E_WORKDIR
-assert.ok(workdir?.startsWith('/tmp/volynx-console-e2e.'), 'Expected disposable /tmp workdir')
+assert.ok(['/tmp/volynx-console-e2e.', '/tmp/volynx-console-auth.'].some(prefix => workdir?.startsWith(prefix)), 'Expected disposable /tmp workdir')
 const config = readFileSync(resolve(workdir, 'supabase/config.toml'), 'utf8')
 const projectId = config.match(/^project_id\s*=\s*"([^"]+)"/m)?.[1]
-assert.match(projectId ?? '', /^volynx-console-e2e-[a-z0-9]+$/)
+assert.match(projectId ?? '', /^(?:volynx-console-e2e-|volynx-cloud-console-auth-test-)[a-z0-9]+$/)
 const status = spawnSync('supabase', ['status', '--workdir', workdir, '--output', 'json'], { encoding: 'utf8' })
 assert.equal(status.status, 0, 'Disposable Supabase stack must be running')
 const local = JSON.parse(status.stdout)
@@ -130,6 +130,20 @@ try {
   })
   console.log('PASS: banco rejeita status positivo sem fonte e horário')
 
+  const healthCheckId = randomUUID()
+  await insert('cloud_monitoring_checks', {
+    id: healthCheckId, platform_organization_id: fixtures[0].orgId,
+    product_id: fixtures[0].productId, environment_id: fixtures[0].environmentId,
+    provider: 'synthetic', check_kind: 'http', target: 'https://private.example.test',
+    config: { secret: 'DO_NOT_ECHO' }, enabled: true,
+  })
+  await insert('cloud_monitoring_results', {
+    platform_organization_id: fixtures[0].orgId, product_id: fixtures[0].productId,
+    environment_id: fixtures[0].environmentId, check_id: healthCheckId,
+    status: 'operational', source: 'synthetic-local-test', checked_at: new Date().toISOString(),
+    result: { secret: 'DO_NOT_ECHO' },
+  })
+
   const unauthenticated = await request('/api/cloud/v1/catalog')
   assert.equal(unauthenticated.status, 401)
   const invalidSession = await request('/api/cloud/v1/catalog', 'invalid-token')
@@ -156,6 +170,13 @@ try {
         if (viewer.key === 'A') {
           assert.equal(result.body.data.resources.data[0].source, 'synthetic-local-test')
           assert.ok(result.body.data.resources.data[0].lastCheckedAt)
+          assert.equal(result.body.data.health.state, 'ready')
+          assert.equal(result.body.data.health.data.status, 'unknown', 'A single green check cannot prove product health')
+          assert.equal(result.body.data.health.data.components[0].key, healthCheckId)
+          assert.equal(result.body.data.health.data.components[0].status, 'operational')
+          assert.doesNotMatch(JSON.stringify(result.body), /DO_NOT_ECHO|private\.example\.test/)
+        } else {
+          assert.equal(result.body.data.health.state, 'pending')
         }
       } else {
         assert.equal(result.status, 404, `Cross-client access ${viewer.key}->${target.key}: ${JSON.stringify(result.body)}`)

@@ -21,12 +21,12 @@ export type FreshnessInput = Pick<Observation, "source" | "lastCheckedAt" | "sta
  * Renders directly from the contract's Observation fields.
  * No timestamp = no claim of liveness: renders "No data source".
  */
-export function DataFreshness({ observation, className }: { observation: FreshnessInput; className?: string }) {
+export function DataFreshness({ observation, className, missingSourceLabel = "No data source" }: { observation: FreshnessInput; className?: string; missingSourceLabel?: string }) {
   const { lastCheckedAt, source, stale } = observation;
   if (!lastCheckedAt) {
     return (
-      <span className={cn("text-[11px] uppercase tracking-[0.14em] text-zinc-600", className)}>
-        No data source
+      <span className={cn("text-[11px] uppercase tracking-[0.14em] text-zinc-400", className)}>
+        {missingSourceLabel}
       </span>
     );
   }

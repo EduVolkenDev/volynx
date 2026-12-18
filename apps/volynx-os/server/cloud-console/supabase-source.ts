@@ -6,7 +6,7 @@ const columns=/^[a-z_]+(?:,[a-z_]+)*$/
 const identifier=/^[a-z_]+$/
 const tables=new Set([
   'cloud_clients','cloud_products','cloud_environments','cloud_console_members','cloud_client_members',
-  'cloud_resources','cloud_deployments','cloud_backup_capabilities','cloud_incidents','cloud_care_plans'
+  'cloud_resources','cloud_deployments','cloud_monitoring_results','cloud_backup_capabilities','cloud_incidents','cloud_care_plans'
 ])
 
 export function createSupabaseSource(token: string): ConsoleSource {

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { DataFreshness } from "@/components/console/DataFreshness";
 import { ModuleCard } from "@/components/console/ModuleCard";
 import { StatusPill } from "@/components/console/StatusPill";
@@ -81,7 +82,7 @@ const staleDeployments: ModuleState<DeploymentListData> = {
  */
 export default function ConsolePreviewPage() {
   return (
-    <div className="console-root min-h-screen bg-[#070807] px-4 py-10 text-zinc-100">
+    <div className="console-root console-preview-surface min-h-screen bg-[#070807] px-4 py-10 text-zinc-100">
       <div className="mx-auto w-full max-w-5xl space-y-8">
         <AttentionBanner
           tone="red"
@@ -98,6 +99,46 @@ export default function ConsolePreviewPage() {
             No verified operational picture is available yet. Pending and unconfigured sources are not proof that everything is healthy.
           </p>
           <span style={{ borderRadius: "21px 10px 10px 3px" }} className="mt-6 inline-flex bg-[#e3b85c] px-5 py-2.5 text-sm font-semibold text-black">Connection status · preview</span>
+        </section>
+
+        <section className="grid gap-4 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]" aria-labelledby="asset-language-title">
+          <div className="console-panel flex min-h-[220px] flex-col justify-between p-6">
+            <div>
+              <p className="eyebrow mb-3 text-[#e3b85c]">Asset language</p>
+              <h2 id="asset-language-title" className="font-display text-2xl text-white">Unknown is visible.</h2>
+              <p className="mt-3 max-w-sm text-sm leading-6 text-zinc-400">
+                The visual system supports the contract: an unconfigured source has a clear next step and never looks operational by accident.
+              </p>
+            </div>
+            <p className="tnum mt-6 text-[11px] uppercase tracking-[0.16em] text-zinc-600">State illustration · not configured</p>
+          </div>
+          <div className="console-panel flex min-h-[220px] items-center justify-center overflow-hidden p-4 md:p-6">
+            <Image
+              src="/assets/cloud-console/states/not-configured.svg"
+              alt="Illustration of a cloud connection waiting to be configured"
+              width={320}
+              height={220}
+              priority
+              className="h-auto w-full max-w-[320px]"
+            />
+          </div>
+        </section>
+
+        <section className="console-panel overflow-hidden p-5 md:p-7" aria-labelledby="deployment-flow-title">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="eyebrow mb-3 text-[#e3b85c]">Guided explanation</p>
+              <h2 id="deployment-flow-title" className="font-display text-2xl text-white">Evidence has a path.</h2>
+            </div>
+            <p className="max-w-sm text-right text-xs leading-5 text-zinc-500">Documentation asset · source to verified environment</p>
+          </div>
+          <Image
+            src="/assets/cloud-console/diagrams/deployment-flow.svg"
+            alt="Deployment flow from source to deployment to verified environment"
+            width={760}
+            height={220}
+            className="mt-5 h-auto w-full"
+          />
         </section>
 
         <section>

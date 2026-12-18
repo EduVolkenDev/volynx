@@ -57,7 +57,7 @@ export function OverviewContent({ ctx, overview, onRefresh }: { ctx: SelectedCon
     {failures > 0 && <div className="mt-6"><AttentionBanner tone="red" title={`${failures} module${failures === 1 ? "" : "s"} failed to load`} description="Other modules may still be available. Open the affected module for its reference and retry guidance." /></div>}
     {unverified > 0 && <div className="mt-6"><AttentionBanner title={`${unverified} module${unverified === 1 ? "" : "s"} without verified data`} description="Pending or unconfigured does not mean healthy. Operational claims appear only when a source provides evidence." /></div>}
     <div className="mt-6 grid gap-5 md:grid-cols-2">
-      {modules.map(item => <ModuleCard key={item.key} title={item.name} module={item.module} blurb={MODULE_GUIDE[item.key].blurb} guidance={MODULE_GUIDE[item.key].guidance} action={{ label: "Details", href: contextPath(ctx, item.section) }}>
+      {modules.map(item => <ModuleCard key={item.key} title={item.name} module={item.module} blurb={MODULE_GUIDE[item.key].blurb} guidance={MODULE_GUIDE[item.key].guidance} action={{ label: "Details", href: contextPath(ctx, item.section) }} missingSourceLabel={item.key === "health" ? "Product-wide coverage unverified" : undefined}>
         {() => <p className="text-sm text-zinc-400">Data is available. Open the module for details and source information.</p>}
       </ModuleCard>)}
     </div>
@@ -100,10 +100,10 @@ export function SectionContent({ ctx, section, overview, onRefresh }: { ctx: Sel
       </li>)}</ul>}</ModuleCard>
     </>;
     case "monitoring": return <>
-      <Heading title="Monitoring" description="Component health only when a valid source confirms it." onRefresh={onRefresh} />
-      <ModuleCard title="Health" module={overview.health} blurb={MODULE_GUIDE.health.blurb} guidance={MODULE_GUIDE.health.guidance}>{health => <ul className="divide-y divide-white/[0.07]">{health.components.map(item => <li key={item.key} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+      <Heading title="Monitoring" description="Recorded check results only; product-wide coverage has not been verified." onRefresh={onRefresh} />
+      <ModuleCard title="Health" module={overview.health} blurb={MODULE_GUIDE.health.blurb} guidance={MODULE_GUIDE.health.guidance} missingSourceLabel="Product-wide coverage unverified">{health => <><p className="mb-3 text-xs leading-5 text-zinc-400">A healthy result covers only its own check. It does not prove the entire product is healthy.</p><ul className="divide-y divide-white/[0.07]">{health.components.map(item => <li key={item.key} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
         <span className="text-sm font-medium text-zinc-200">{item.name}</span><span className="flex flex-wrap items-center gap-3"><DataFreshness observation={item} /><StatusPill status={item.status} /></span>
-      </li>)}</ul>}</ModuleCard>
+      </li>)}</ul></>}</ModuleCard>
     </>;
     case "backups": return <>
       <Heading title="Backups" description="Recorded capability and verification; restore is not available here." onRefresh={onRefresh} />

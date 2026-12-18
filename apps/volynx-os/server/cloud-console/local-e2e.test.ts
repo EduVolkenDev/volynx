@@ -22,6 +22,7 @@ const id = () => randomUUID()
 const orgA = id(), orgB = id(), clientA = id(), clientB = id(), clientC = id()
 const productA = id(), productB = id(), productC = id()
 const environmentA = id(), environmentB = id(), environmentC = id()
+const checkA = id(), checkB = id()
 const runTag = id().replace(/-/g, '').slice(0, 10).toUpperCase()
 const password = `VlxTest-${id()}!`
 const email = (label: string) => `console-${label}-${id()}@example.test`
@@ -81,6 +82,12 @@ suite('Cloud Console local Auth/PostgREST boundary', () => {
         ('${environmentC}','${orgB}','${productC}','production','Production');
       INSERT INTO public.cloud_deployments(platform_organization_id,product_id,environment_id,provider,commit_sha)
         VALUES ('${orgA}','${productA}','${environmentA}','fixture','PRIVATE_COMMIT');
+      INSERT INTO public.cloud_monitoring_checks(id,platform_organization_id,product_id,environment_id,provider,check_kind,target,config,enabled)
+        VALUES ('${checkA}','${orgA}','${productA}','${environmentA}','synthetic','http','https://private-a.example.test','{"token":"PRIVATE_A"}',true),
+               ('${checkB}','${orgA}','${productB}','${environmentB}','synthetic','http','https://private-b.example.test','{"token":"PRIVATE_B"}',true);
+      INSERT INTO public.cloud_monitoring_results(platform_organization_id,product_id,environment_id,check_id,status,checked_at,source,result)
+        VALUES ('${orgA}','${productA}','${environmentA}','${checkA}','operational',now(),'synthetic-local-test','{"secret":"PRIVATE_RESULT_A"}'),
+               ('${orgA}','${productB}','${environmentB}','${checkB}','incident',now(),'synthetic-local-test','{"secret":"PRIVATE_RESULT_B"}');
     `)
   }, 60000)
 
@@ -133,6 +140,32 @@ suite('Cloud Console local Auth/PostgREST boundary', () => {
     const forbidden = await client.from('cloud_deployments').select('commit_sha')
     expect(forbidden.data).toBeNull()
     expect(forbidden.error?.code).toBe('42501')
+  })
+
+  it('projects only own monitoring evidence without exposing check targets or raw results', async () => {
+    const a = await overview('viewerA', productA, environmentA)
+    const b = await overview('viewerB', productB, environmentB)
+    expect(a.status).toBe(200)
+    expect(b.status).toBe(200)
+    expect(a.body.data.health.state).toBe('ready')
+    expect(a.body.data.health.data.status).toBe('unknown')
+    expect(a.body.data.health.data.components[0]).toMatchObject({ key: checkA, status: 'operational', source: 'synthetic-local-test' })
+    expect(b.body.data.health.data.status).toBe('incident')
+    expect(b.body.data.health.data.components[0].key).toBe(checkB)
+    for (const response of [a, b]) expect(JSON.stringify(response.body)).not.toMatch(/PRIVATE_|private-[ab]\.example\.test/)
+
+    const viewer = createClient(apiUrl, anonKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { headers: { Authorization: `Bearer ${users.viewerA.token}` } }
+    })
+    const visible = await viewer.from('cloud_monitoring_results').select('check_id,status')
+    expect(visible.error).toBeNull()
+    expect(visible.data).toEqual([{ check_id: checkA, status: 'operational' }])
+    const raw = await viewer.from('cloud_monitoring_results').select('result')
+    expect(raw.data).toBeNull()
+    expect(raw.error?.code).toBe('42501')
+    const check = await viewer.from('cloud_monitoring_checks').select('target')
+    expect(check.data).toEqual([])
   })
 
   it('revocation takes effect on the next API read with the same JWT', async () => {

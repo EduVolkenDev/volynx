@@ -46,7 +46,7 @@ function SidebarNav({ ctx, activeSection }: { ctx: SelectedContext; activeSectio
  * Console shell: desktop sidebar + mobile top/bottom nav (§3 navigation model).
  * The operational environment is desktop; mobile keeps the 5 primary sections.
  */
-export function ConsoleShell({ ctx, entries, role, activeSection, onSignOut, children }: { ctx: SelectedContext; entries: CatalogEntry[]; role: CloudConsoleRole; activeSection: string; onSignOut: () => void; children: ReactNode }) {
+export function ConsoleShell({ ctx, entries, role, activeSection, onManageAccount, onSignOut, children }: { ctx: SelectedContext; entries: CatalogEntry[]; role: CloudConsoleRole; activeSection: string; onManageAccount: () => void; onSignOut: () => void; children: ReactNode }) {
   const mobileSections = SECTIONS.filter((s) => MOBILE_PRIMARY.includes(s.slug));
   return (
     <div className="console-root min-h-screen bg-[#070807] text-zinc-100">
@@ -72,6 +72,7 @@ export function ConsoleShell({ ctx, entries, role, activeSection, onSignOut, chi
           <p className="px-1 text-[11px] leading-5 text-zinc-600">
             Module states come from authorized sources. Unknown never means healthy.
           </p>
+          <button type="button" onClick={onManageAccount} className="block px-1 text-xs text-zinc-400 hover:text-white">Set password</button>
           <button type="button" onClick={onSignOut} className="inline-flex items-center gap-2 px-1 text-xs text-zinc-400 hover:text-white"><LogOut className="h-3.5 w-3.5" aria-hidden />Sign out</button>
         </div>
       </aside>
@@ -85,9 +86,10 @@ export function ConsoleShell({ ctx, entries, role, activeSection, onSignOut, chi
           </Link>
           <div className="flex items-center gap-2"><RoleBadge role={role} /><button type="button" onClick={onSignOut} aria-label="Sign out" className="rounded-lg p-2 text-zinc-400 hover:bg-white/[0.05] hover:text-white"><LogOut className="h-4 w-4" aria-hidden /></button></div>
         </div>
-        <p className="tnum mt-1.5 truncate text-[11px] uppercase tracking-[0.14em] text-zinc-500">
-          {contextLabel(ctx)}
-        </p>
+        <div className="mt-1.5 flex items-center justify-between gap-3">
+          <p className="tnum min-w-0 truncate text-[11px] uppercase tracking-[0.14em] text-zinc-500">{contextLabel(ctx)}</p>
+          <button type="button" onClick={onManageAccount} className="shrink-0 text-xs text-zinc-400 underline-offset-2 hover:text-white hover:underline">Set password</button>
+        </div>
       </header>
 
       {/* Main */}

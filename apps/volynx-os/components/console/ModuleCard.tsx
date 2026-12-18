@@ -27,6 +27,7 @@ function Frame({
   action,
   status,
   observation,
+  missingSourceLabel,
   className,
   children,
 }: {
@@ -35,6 +36,7 @@ function Frame({
   action?: { label: string; href: string };
   status?: CloudStatus;
   observation?: Pick<Observation, "source" | "lastCheckedAt" | "stale">;
+  missingSourceLabel?: string;
   className?: string;
   children: ReactNode;
 }) {
@@ -51,7 +53,7 @@ function Frame({
           ) : null}
         </div>
         <div className="flex items-center gap-3 pt-0.5">
-          {observation ? <DataFreshness observation={observation} /> : null}
+          {observation ? <DataFreshness observation={observation} missingSourceLabel={missingSourceLabel} /> : null}
           {action ? (
             <a
               href={action.href}
@@ -93,6 +95,7 @@ export function ModuleCard<T>({
   guidance = DEFAULT_GUIDANCE,
   children,
   className,
+  missingSourceLabel,
 }: {
   title: string;
   /** One human sentence: what this module watches and why it matters. */
@@ -104,6 +107,8 @@ export function ModuleCard<T>({
   /** Rendered only for ready/stale. Lists do not invent aggregate status. */
   children?: (data: T) => ReactNode;
   className?: string;
+  /** Context-specific wording when an aggregate lacks its own source/time. */
+  missingSourceLabel?: string;
 }) {
   switch (module.state) {
     case "loading":
@@ -120,6 +125,7 @@ export function ModuleCard<T>({
           action={action}
           status={asObservation(module.data)?.status}
           observation={asObservation(module.data)}
+          missingSourceLabel={missingSourceLabel}
           className={className}
         >
           {children ? children(module.data) : null}
@@ -133,6 +139,7 @@ export function ModuleCard<T>({
           action={action}
           status={asObservation(module.data)?.status}
           observation={asObservation(module.data)}
+          missingSourceLabel={missingSourceLabel}
           className={className}
         >
           <StaleNotice />

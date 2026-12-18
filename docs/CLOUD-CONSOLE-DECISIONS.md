@@ -139,3 +139,17 @@ Mantém arquitetura e autoria claras. A proposta visual pode ser aplicada ao seg
 ### RISKS
 
 Muse precisa revalidar tokens/deploy na base correta. Os contratos precedem endpoints e não representam dados disponíveis.
+
+## DECISION 008 — Identificador permanente do tenant zero
+
+### CONTEXT
+
+O primeiro produto real do Console recebeu, por decisão do proprietário, o ID `VOLYNX-CORE-001`. O check inicial de `cloud_products.volynx_id` aceitava apenas o prefixo `VLX-`.
+
+### SELECTED APPROACH
+
+Aceitar os namespaces `VLX-` e `VOLYNX-` com o mesmo sufixo validado por migration de compatibilidade. Registrar o tenant zero como organização/cliente `VOLYNX`, produto `VOLYNX Core` e ambiente `production`, sem criar observações operacionais artificiais. O ID legível não autoriza acesso: catálogo e Overview continuam resolvidos por UUID, vínculo de usuário e RLS.
+
+### RISKS
+
+O ID é imutável e deve ser tratado como identidade pública permanente. Outros produtos, inclusive Palavras do Universo, exigem mapeamento e ID próprios; não devem ser inferidos automaticamente de nomes ou projetos Supabase. A prova hospedada atual cobre apenas o tenant zero, não isolamento cross-client hospedado nem dados de provider.

@@ -60,6 +60,48 @@ function AuthForm() {
   );
 }
 
+function AccountPasswordForm({ onClose }: { onClose: () => void }) {
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (password.length < 12 || password !== confirm) {
+      setMessage("Use at least 12 characters and enter the same password twice.");
+      return;
+    }
+    const client = consoleAuthClient();
+    if (!client) return;
+    setBusy(true);
+    setMessage("");
+    const { error } = await client.auth.updateUser({ password });
+    setBusy(false);
+    setPassword("");
+    setConfirm("");
+    if (error) setMessage("Could not save your password. Please try again.");
+    else setMessage("Password saved. You can now sign in with your email and password.");
+  }
+  return <div className="console-panel mx-auto max-w-md p-6">
+    <p className="eyebrow text-[#e3b85c]">Account security</p>
+    <h1 className="font-display mt-3 text-3xl text-white">Set your Console password</h1>
+    <p className="mt-2 text-sm leading-6 text-zinc-400">After accepting an invitation, set a password to keep access when the invitation session expires.</p>
+    <form onSubmit={submit} className="mt-6 space-y-4">
+      <label className="block text-sm text-zinc-300">New password
+        <input type="password" autoComplete="new-password" minLength={12} required value={password} onChange={event => setPassword(event.target.value)} className="mt-1 block w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2.5 text-white" />
+      </label>
+      <label className="block text-sm text-zinc-300">Confirm password
+        <input type="password" autoComplete="new-password" minLength={12} required value={confirm} onChange={event => setConfirm(event.target.value)} className="mt-1 block w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2.5 text-white" />
+      </label>
+      {message && <p role="status" className="text-sm text-zinc-300">{message}</p>}
+      <div className="flex gap-3">
+        <button disabled={busy} className="rounded-xl bg-[#e3b85c] px-4 py-2.5 text-sm font-semibold text-black transition hover:bg-[#f2d68a] disabled:opacity-50">{busy ? "Saving…" : "Save password"}</button>
+        <button type="button" onClick={onClose} className="rounded-xl border border-white/15 px-4 py-2.5 text-sm text-zinc-300 hover:bg-white/[0.05]">Back to Console</button>
+      </div>
+    </form>
+  </div>;
+}
+
 function CatalogView({ catalog, onRefresh }: { catalog: CloudCatalog; onRefresh: () => void }) {
   const clientIds = [...new Set(catalog.entries.map(entry => entry.client.id))];
   return (
@@ -99,6 +141,7 @@ export function ConsoleWorkspace({ route }: { route: Route }) {
   const [overview, setOverview] = useState<Loadable<LoadedOverview>>({ phase: "loading" });
   const [revision, setRevision] = useState(0);
   const [authError, setAuthError] = useState("");
+  const [accountOpen, setAccountOpen] = useState(false);
   const client = consoleAuthClient();
 
   useEffect(() => {
@@ -157,11 +200,11 @@ export function ConsoleWorkspace({ route }: { route: Route }) {
     return () => controller.abort();
   }, [token, selected, revision]);
 
-  async function signOut() { await client?.auth.signOut(); }
+  async function signOut() { setAccountOpen(false); await client?.auth.signOut(); }
   const refresh = () => setRevision(value => value + 1);
 
-  if (token && catalog.phase === "ready" && route.mode !== "catalog" && selected && overview.phase === "ready" && overviewCurrent) {
-    return <ConsoleShell ctx={selectedContext(selected)} entries={catalog.value.entries} role={overview.value.context.role} activeSection={route.mode === "section" ? route.section : ""} onSignOut={signOut}>
+  if (token && !accountOpen && catalog.phase === "ready" && route.mode !== "catalog" && selected && overview.phase === "ready" && overviewCurrent) {
+    return <ConsoleShell ctx={selectedContext(selected)} entries={catalog.value.entries} role={overview.value.context.role} activeSection={route.mode === "section" ? route.section : ""} onManageAccount={() => setAccountOpen(true)} onSignOut={signOut}>
       {route.mode === "overview"
         ? <OverviewContent ctx={selectedContext(selected)} overview={overview.value.data} onRefresh={refresh} />
         : <SectionContent ctx={selectedContext(selected)} section={route.section} overview={overview.value.data} onRefresh={refresh} />}
@@ -171,11 +214,12 @@ export function ConsoleWorkspace({ route }: { route: Route }) {
   return <div className="console-root min-h-screen bg-[#070807] px-4 py-8 text-zinc-100 md:px-8">
     <div className="mx-auto mb-8 flex max-w-6xl items-center justify-between gap-4">
       <Link href="/console" className="flex items-center gap-2.5 text-sm font-semibold tracking-[0.08em] text-white"><Cloud className="h-5 w-5 text-[#e3b85c]" aria-hidden />VOLYNX CLOUD</Link>
-      {token && <button type="button" onClick={signOut} className="inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-zinc-400 hover:text-white"><LogOut className="h-3.5 w-3.5" aria-hidden />Sign out</button>}
+      {token && <div className="flex items-center gap-2"><button type="button" onClick={() => setAccountOpen(true)} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-zinc-400 hover:text-white">Set password</button><button type="button" onClick={signOut} className="inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-zinc-400 hover:text-white"><LogOut className="h-3.5 w-3.5" aria-hidden />Sign out</button></div>}
     </div>
     {token === undefined ? <div className="mx-auto max-w-md"><LoadingSkeleton /></div>
       : !client ? <div className="mx-auto max-w-md rounded-2xl border border-amber-400/20 p-6 text-sm text-amber-200">Cloud Console authentication is not configured in this environment.</div>
       : !token ? <>{authError && <p role="alert" className="mx-auto mb-4 max-w-md text-sm text-amber-300">{authError}</p>}<AuthForm /></>
+      : accountOpen ? <AccountPasswordForm onClose={() => setAccountOpen(false)} />
       : catalog.phase === "loading" ? <div className="mx-auto max-w-3xl"><LoadingSkeleton /></div>
       : catalog.phase === "error" ? <div className="mx-auto max-w-xl space-y-4"><ErrorState error={catalog.error} /><button onClick={refresh} className="rounded-lg border border-white/15 px-4 py-2 text-sm">Retry</button></div>
       : route.mode === "catalog" ? <CatalogView catalog={catalog.value} onRefresh={refresh} />

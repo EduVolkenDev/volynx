@@ -2,6 +2,14 @@
 
 Data: 2026-09-28. Branch: `codex/cloud-console-core`. Base inicial: `5777a8a6`; atualizada por fast-forward para `de9d2b63` antes do PR.
 
+## Prova hospedada controlada — 2026-09-29
+
+Com autorização de Eduardo, `scripts/check-cloud-console-hosted.mjs` foi executado contra o VolynxCore linkado (`zdmpzrderifgqmqivjoy`), sem criar projeto, branch ou serviço pago. A rotina exige opt-in explícito e confere o project ref antes de usar as chaves existentes, que não são impressas nem gravadas no repositório. Três contas sintéticas `@example.test` foram criadas por Admin Auth com senha e e-mail já confirmado, sem convite; cada uma fez login por senha e recebeu JWT real. Consultas diretas à Data API com esses JWTs retornaram catálogo vazio, como esperado para usuários sem vínculos, e negaram SELECT de `cloud_deployments.commit_sha` com `42501`.
+
+Para testar autorização positiva e negativa sem deixar registros imutáveis de auditoria, uma única transação SQL criou clientes/produtos/ambientes sintéticos e simulou o papel `authenticated` com os IDs desses usuários. As políticas do banco exibiram somente o produto permitido para cada um: dois clientes da mesma organização e um de outra organização. A transação terminou em `ROLLBACK`, e uma leitura com chave administrativa confirmou que os clientes não persistiram. Esta parte prova o RLS **no banco hospedado**, mas não uma consulta positiva via PostgREST com JWT; o teste de JWT/Data API acima usou usuários sem vínculo.
+
+O gatilho de Auth do Core cria também perfil e organização para cada conta. A rotina apagou as três contas e seus perfis/organizações; uma consulta independente confirmou zero usuários, perfis, organizações, clientes, produtos e eventos de auditoria associados à execução. O login por senha hospedado está comprovado. **Ainda não estão comprovados** o catálogo positivo e a Overview via JWT/PostgREST no projeto hospedado, nem o app Next hospedado, a interface autenticada ou os providers. O PR deve permanecer em rascunho até essas fronteiras serem resolvidas.
+
 ## Fechamento da validação local — 2026-09-29
 
 O banco descartável foi executado novamente sem usar os projetos locais VOLYNX/PDU: **66/66** testes PostgreSQL/RLS e observações passaram. A suíte da aplicação passou com **29/29** testes normais; os quatro testes opt-in de Auth foram executados separadamente contra uma instância Supabase temporária com portas próprias e passaram **4/4**. O fluxo cobriu login por senha, JWT real, catálogo por tenant, Overview fora do escopo, leitura direta pela Data API com `commit_sha` negado e revogação efetiva na leitura seguinte. `tsc --noEmit`, lint da aplicação, build Next 14 completo (incluindo as rotas do Console) e `git diff --check` também passaram. A migration criou as 16 tabelas `cloud_*` nessa instância; ao final, seus contêineres e volumes foram removidos. Nenhum recurso hospedado novo ou dado de produção foi criado por estes testes.

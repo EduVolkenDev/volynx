@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { CLOUD_CONSOLE_CONTRACT_VERSION } from '../../../../contracts/cloud-console-v1'
 import type {
   ApiResponse, CloudConsoleRole, CloudOverview, Deployment, Incident, ModuleState,
-  OperationError, ProductIdentity, ResourceHealth, BackupCapability, CarePlan
+  OperationError, ProductIdentity, ProductHealth, ResourceHealth, BackupCapability, CarePlan
 } from '../../../../contracts/cloud-console-v1'
 import { validateObservation } from './observations'
 
@@ -127,6 +127,43 @@ function care(row: unknown, clientId: string): CarePlan {
   return { name:v.plan_key,tier:v.plan_key,includes:null,supportChannel:null,slaHours:null }
 }
 
+/** Results are the client-readable evidence surface; check targets/config remain operator-only. */
+function monitoringResult(row: unknown, productId: string, environmentId: string, now: Date) {
+  const v=asObject(row)
+  if (!v || v.product_id !== productId || v.environment_id !== environmentId || !string(v.check_id) || !uuid.test(v.check_id)) throw new ReadFailure('malformed_response')
+  // The DB timestamps every result row, including unconfigured/unknown rows.
+  // That insertion time is not evidence of an operational observation.
+  const unobserved=v.status==='not_configured' || (v.status==='unknown' && v.source===null)
+  const result=validateObservation({status:v.status,source:unobserved ? null : v.source,lastCheckedAt:unobserved ? null : v.checked_at},now,5*60*1000)
+  if (!result.ok) throw new ReadFailure('malformed_response')
+  return { key:v.check_id, name:result.value.source ? `Check · ${result.value.source.replace(/[_.:-]/g,' ')}` : `Check · ${v.check_id.slice(0,8)}`, ...result.value }
+}
+
+async function readHealth(source: ConsoleSource, scope: Record<string,string>, productId: string, environmentId: string, now: Date, at: string, ref: string): Promise<ModuleState<ProductHealth>> {
+  try {
+    // A missing result is not proof that monitoring is unconfigured or healthy.
+    const rows=await source.many('cloud_monitoring_results','product_id,environment_id,check_id,status,source,checked_at',scope,100,'checked_at')
+    if (!rows.length) return notReady()
+    const latest=new Map<string,ReturnType<typeof monitoringResult>>()
+    for (const row of rows) {
+      const component=monitoringResult(row,productId,environmentId,now)
+      if (!latest.has(component.key)) latest.set(component.key,component)
+    }
+    const components=[...latest.values()]
+    if (components.every(item=>item.status==='not_configured')) return {state:'not_configured',data:null}
+    if (components.every(item=>item.source===null)) return notReady()
+    // A check is evidence about one component, never complete product coverage.
+    // In particular, even all-operational results cannot make the whole product green.
+    const negative=components.find(item=>!item.stale && item.status==='incident')
+      ?? components.find(item=>!item.stale && item.status==='degraded')
+      ?? components.find(item=>!item.stale && item.status==='maintenance')
+    const data: ProductHealth={productId,environmentId,components,activeIncidentIds:[],
+      status:negative?.status ?? 'unknown',source:negative?.source ?? null,lastCheckedAt:negative?.lastCheckedAt ?? null,
+      stale:components.every(item=>item.stale)}
+    return data.stale ? {state:'stale',data,error:null} : {state:'ready',data}
+  } catch (failure) { return moduleError(readIssue(failure),at,ref) }
+}
+
 async function readModule<T>(work: () => Promise<T[]>, at: string, ref: string): Promise<ModuleState<T[]>> {
   try {
     const values=await work()
@@ -163,7 +200,8 @@ export async function readOverview(request: Request, deps: OverviewDependencies)
     if (environment.id !== environmentId || environment.productId !== productId || environment.orgId !== product.orgId) throw new ReadFailure('malformed_response')
     const activeRole=await role(source,product.orgId,product.clientId,verified.userId)
     const scope={platform_organization_id:product.orgId,product_id:productId,environment_id:environmentId}
-    const [resources,deployments,backups,incidents,carePlan]=await Promise.all([
+    const [health,resources,deployments,backups,incidents,carePlan]=await Promise.all([
+      readHealth(source,scope,productId,environmentId,now,at,ref),
       readModule(async()=> (await source.many('cloud_resources','id,product_id,environment_id,provider,resource_kind,name,status,source,checked_at',scope,50)).map(v=>resource(v,productId,environmentId,now)),at,ref),
       readModule(async()=> (await source.many('cloud_deployments','id,product_id,environment_id,provider,status,started_at,finished_at,failure_code,source,checked_at,created_at',scope,20,'created_at')).map(v=>deployment(v,productId,environmentId)),at,ref),
       readModule(async()=> (await source.many('cloud_backup_capabilities','id,product_id,environment_id,resource_id,provider,capability_status,retention_days,last_success_at,restore_supported,verification_status,source,checked_at',scope,50)).map(v=>backup(v,productId,environmentId,now)),at,ref),
@@ -184,8 +222,12 @@ export async function readOverview(request: Request, deps: OverviewDependencies)
       })()
     ])
     const identity:ProductIdentity={id:product.id,vlxId:product.vlxId,name:product.name,clientId:product.clientId,productionUrl:product.productionUrl,environments:[{id:environment.id,key:environment.key,name:environment.name,kind:environment.kind}]}
+    // This list is only complete when the incident module has returned data.
+    if ((health.state==='ready' || health.state==='stale') && incidents.state==='ready') {
+      health.data.activeIncidentIds=incidents.data.filter(item=>item.status!=='resolved' && item.status!=='postmortem').map(item=>item.id)
+    }
     const data:CloudOverview={identity,environment:{id:environment.id,key:environment.key,name:environment.name,kind:environment.kind},
-      health:notReady(),domain:notReady(),deployments,resources,backups,security:notReady(),incidents,care:carePlan}
+      health,domain:notReady(),deployments,resources,backups,security:notReady(),incidents,care:carePlan}
     return respond(200,{version:CLOUD_CONSOLE_CONTRACT_VERSION,referenceId:ref,at,ok:true,
       context:{organizationId:product.orgId,clientId:product.clientId,productId,environmentId,role:activeRole},data})
   } catch (failure) {

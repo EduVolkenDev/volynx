@@ -12,7 +12,7 @@ const fixture={
   cloud_client_members:[{client_id:client,user_id:user,role:'client_viewer'}],
   cloud_resources:[{id:id(500),platform_organization_id:organization,product_id:product,environment_id:environment,provider:'fixture',resource_kind:'database',name:'DB',status:'unknown',source:null,checked_at:null,metadata:{secret:'DO_NOT_ECHO'}}],
   cloud_deployments:[{id:id(600),platform_organization_id:organization,product_id:product,environment_id:environment,provider:'fixture',commit_sha:'PRIVATE_COMMIT',status:'failed',started_at:'2026-09-28T10:00:00Z',finished_at:'2026-09-28T10:01:00Z',failure_code:'failed',source:'fixture-adapter',checked_at:'2026-09-28T10:01:00Z',created_at:'2026-09-28T10:00:00Z',failure_message:'SECRET_PROVIDER_ERROR'}],
-  cloud_backup_capabilities:[],cloud_incidents:[],cloud_care_plans:[]
+  cloud_monitoring_results:[],cloud_backup_capabilities:[],cloud_incidents:[],cloud_care_plans:[]
 }
 type Table=keyof typeof fixture
 type Overrides={rows?:Partial<Record<Table,unknown[]>>,userId?:string|null,unavailable?:boolean,failTable?:Table,malformedTable?:Table}
@@ -82,6 +82,76 @@ describe('Cloud overview read boundary',()=>{
     expect(result.body.data.resources.data[0].status).toBe('unknown')
     expect(result.body.context.role).toBe('client_viewer')
     expect(JSON.stringify(result.body)).not.toMatch(/PRIVATE_REPO|PRIVATE_COMMIT|SECRET_PROVIDER_ERROR|DO_NOT_ECHO/)
+  })
+  it('shows a sourced component without claiming that the whole product is healthy',async()=>{
+    const result=await read(request(),{rows:{cloud_monitoring_results:[{
+      platform_organization_id:organization,product_id:product,environment_id:environment,check_id:id(800),status:'operational',
+      source:'supabase-auth',checked_at:'2026-09-28T11:59:00+00:00',result:{secret:'DO_NOT_ECHO'}
+    }]}})
+    expect(result.body.data.health.state).toBe('ready')
+    expect(result.body.data.health.data.status).toBe('unknown')
+    expect(result.body.data.health.data.source).toBeNull()
+    expect(result.body.data.health.data.components).toEqual([{
+      key:id(800),name:'Check · supabase auth',status:'operational',source:'supabase-auth',
+      lastCheckedAt:'2026-09-28T11:59:00.000Z',stale:false
+    }])
+    expect(JSON.stringify(result.body)).not.toContain('DO_NOT_ECHO')
+  })
+  it('reports a fresh negative observation but never promotes an older success',async()=>{
+    const result=await read(request(),{rows:{cloud_monitoring_results:[
+      {platform_organization_id:organization,product_id:product,environment_id:environment,check_id:id(800),status:'degraded',source:'supabase-auth',checked_at:'2026-09-28T11:59:00Z'},
+      {platform_organization_id:organization,product_id:product,environment_id:environment,check_id:id(800),status:'operational',source:'supabase-auth',checked_at:'2026-09-28T11:55:00Z'}
+    ]}})
+    expect(result.body.data.health.data.components).toHaveLength(1)
+    expect(result.body.data.health.data.status).toBe('degraded')
+    expect(result.body.data.health.data.lastCheckedAt).toBe('2026-09-28T11:59:00.000Z')
+  })
+  it('includes only unresolved incident IDs when an incident timeline is available',async()=>{
+    const result=await read(request(),{rows:{
+      cloud_monitoring_results:[{platform_organization_id:organization,product_id:product,environment_id:environment,check_id:id(800),status:'incident',source:'supabase-auth',checked_at:'2026-09-28T11:59:00Z'}],
+      cloud_incidents:[
+        {id:id(700),platform_organization_id:organization,product_id:product,environment_id:environment,title:'Active',severity:'major',status:'investigating',detected_at:'2026-09-28T11:00:00Z'},
+        {id:id(701),platform_organization_id:organization,product_id:product,environment_id:environment,title:'Resolved',severity:'minor',status:'resolved',detected_at:'2026-09-28T10:00:00Z'}
+      ]
+    }})
+    expect(result.body.data.health.data.activeIncidentIds).toEqual([id(700)])
+  })
+  it('marks old-only health evidence stale and filters other tenant results',async()=>{
+    const result=await read(request(),{rows:{cloud_monitoring_results:[
+      {platform_organization_id:organization,product_id:product,environment_id:environment,check_id:id(800),status:'incident',source:'supabase-auth',checked_at:'2026-09-28T11:40:00Z'},
+      {platform_organization_id:organization,product_id:id(301),environment_id:environment,check_id:id(801),status:'operational',source:'private',checked_at:'2026-09-28T11:59:00Z'}
+    ]}})
+    expect(result.body.data.health.state).toBe('stale')
+    expect(result.body.data.health.data.status).toBe('unknown')
+    expect(result.body.data.health.data.components).toHaveLength(1)
+    expect(JSON.stringify(result.body)).not.toContain('private')
+  })
+  it('does not treat the insertion time of an unknown result as a health observation',async()=>{
+    const result=await read(request(),{rows:{cloud_monitoring_results:[{
+      platform_organization_id:organization,product_id:product,environment_id:environment,
+      check_id:id(800),status:'unknown',source:null,checked_at:'2026-09-28T11:59:00Z'
+    }]}})
+    expect(result.body.data.health.state).toBe('pending')
+    expect(result.body.data.health.data).toBeNull()
+  })
+  it('reports all explicitly unconfigured monitoring results as not configured',async()=>{
+    const result=await read(request(),{rows:{cloud_monitoring_results:[{
+      platform_organization_id:organization,product_id:product,environment_id:environment,
+      check_id:id(800),status:'not_configured',source:null,checked_at:'2026-09-28T11:59:00Z'
+    }]}})
+    expect(result.body.data.health).toEqual({state:'not_configured',data:null})
+  })
+  it('isolates health read failure and rejects malformed observations without leaking payloads',async()=>{
+    const unavailable=await read(request(),{failTable:'cloud_monitoring_results'})
+    expect(unavailable.body.data.health.state).toBe('error')
+    expect(unavailable.body.data.resources.state).toBe('ready')
+    const malformed=await read(request(),{rows:{cloud_monitoring_results:[{
+      platform_organization_id:organization,product_id:product,environment_id:environment,check_id:id(800),status:'operational',
+      source:null,checked_at:'2026-09-28T11:59:00Z',result:{secret:'DO_NOT_ECHO'}
+    }]}})
+    expect(malformed.body.data.health.state).toBe('error')
+    expect(malformed.body.data.health.error.code).toBe('malformed_response')
+    expect(JSON.stringify(malformed.body)).not.toContain('DO_NOT_ECHO')
   })
   it('accepts evidenced PostgREST UTC timestamps without weakening validation',async()=>{
     const result=await read(request(),{rows:{cloud_resources:[{
