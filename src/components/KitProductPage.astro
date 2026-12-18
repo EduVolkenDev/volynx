@@ -1,0 +1,59 @@
+---
+import FlagshipLayout from '../layouts/FlagshipLayout.astro';
+import FlagshipHeader from './FlagshipHeader.astro';
+import FlagshipFooter from './FlagshipFooter.astro';
+import { ROUTES, checkoutHref } from '../data/routes';
+import { kitPreviews, type KitPreview } from '../data/kit-previews';
+import { kitTiers } from '../data/kit-tiers';
+import '../styles/kit-experience.css';
+interface Props { preview: KitPreview }
+const { preview } = Astro.props;
+const tiers = kitTiers[preview.id];
+const index = kitPreviews.findIndex(item => item.id === preview.id) + 1;
+---
+<FlagshipLayout title={`${preview.name} — VOLYNX`} description={preview.summary.en} ogImage={preview.art} pageClass={`page-kit-product kit-theme-${preview.id}`}>
+  <FlagshipHeader current={ROUTES.products} ctaHref="#pricing" ctaLabel="Compare tiers" />
+  <main class="kit-product-main">
+    <div class="shell kit-breadcrumb"><a href={ROUTES.products}><span class="i18n-en">Products</span><span class="i18n-pt">Produtos</span></a><span aria-hidden="true">/</span><span>{preview.name}</span></div>
+    <section class="shell kit-product-hero" aria-labelledby="kit-product-title">
+      <div class="kit-product-copy">
+        <span class="kit-overline">VOLYNX COLLECTION <span aria-hidden="true">—</span> 0{index}</span>
+        <h1 id="kit-product-title">{preview.name}</h1>
+        <p class="kit-product-lead"><span class="i18n-en">{preview.title.en}</span><span class="i18n-pt">{preview.title.pt}</span></p>
+        <p class="kit-product-summary"><span class="i18n-en">{preview.summary.en}</span><span class="i18n-pt">{preview.summary.pt}</span></p>
+        <div class="kit-actions"><a class="kit-button kit-button--primary" href="#pricing"><span class="i18n-en">Find your tier</span><span class="i18n-pt">Escolha seu tier</span><span aria-hidden="true">↗</span></a><a class="kit-button kit-button--secondary" href={`${preview.route}#live-demo`}><span class="i18n-en">Explore the preview</span><span class="i18n-pt">Explore o preview</span><span aria-hidden="true">→</span></a></div>
+        <a class="kit-text-link" href={`${ROUTES.docs}#${preview.docsAnchor}`}><span class="i18n-en">Read the documentation</span><span class="i18n-pt">Leia a documentação</span><span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="kit-art-stage">
+        <div class="kit-art-stage__top"><span>{preview.kicker.en}</span><span aria-hidden="true">0{index} / 03</span></div>
+        <img src={preview.art} alt={preview.name} width="640" height="640" fetchpriority="high" decoding="async" />
+        <div class="kit-art-stage__bottom"><span>VOLYNX <b>BUILDER</b></span><a href={preview.route}><span class="i18n-en">Discover the system</span><span class="i18n-pt">Conheça o sistema</span><span aria-hidden="true">↗</span></a></div>
+      </div>
+    </section>
+    <section class="shell kit-facts" aria-label="Kit overview">
+      {preview.metrics.map(metric => <div><strong>{metric.value}</strong><span><span class="i18n-en">{metric.label.en}</span><span class="i18n-pt">{metric.label.pt}</span></span></div>)}
+    </section>
+    <section class="shell kit-section" id="about" aria-labelledby="kit-proof-title">
+      <div class="kit-section-heading"><span class="kit-overline"><span class="i18n-en">Built with intention</span><span class="i18n-pt">Construído com intenção</span></span><h2 id="kit-proof-title"><span class="i18n-en">The details that make<br />the difference.</span><span class="i18n-pt">Os detalhes que fazem<br />a diferença.</span></h2></div>
+      <div class="kit-proof-grid">{preview.proofCards.map((card,i) => <article class="kit-surface"><span class="kit-card-index">0{i+1} <span aria-hidden="true">↗</span></span><h3><span class="i18n-en">{card.title.en}</span><span class="i18n-pt">{card.title.pt}</span></h3><p><span class="i18n-en">{card.copy.en}</span><span class="i18n-pt">{card.copy.pt}</span></p></article>)}</div>
+    </section>
+    <section class="shell kit-section kit-included-grid" id="features" aria-labelledby="kit-included-title">
+      <div class="kit-section-heading"><span class="kit-overline"><span class="i18n-en">Inside the kit</span><span class="i18n-pt">Dentro do kit</span></span><h2 id="kit-included-title"><span class="i18n-en">A starting point.<br />Make it yours.</span><span class="i18n-pt">Um ponto de partida.<br />Com a sua identidade.</span></h2><a href={preview.route} class="kit-text-link"><span class="i18n-en">See the full preview</span><span class="i18n-pt">Veja o preview completo</span><span aria-hidden="true">→</span></a></div>
+      <div class="kit-surface kit-deliverables"><ul>{preview.whatYouGet.map(item => <li><span aria-hidden="true">↗</span><span><span class="i18n-en">{item.en}</span><span class="i18n-pt">{item.pt}</span></span></li>)}</ul></div>
+    </section>
+    <section class="shell kit-section" id="pricing" aria-labelledby="kit-pricing-title">
+      <span id="get-the-kit" class="kit-anchor"></span><span id="licenses" class="kit-anchor"></span>
+      <div class="kit-pricing-heading"><div class="kit-section-heading"><span class="kit-overline"><span class="i18n-en">Choose your starting point</span><span class="i18n-pt">Escolha por onde começar</span></span><h2 id="kit-pricing-title"><span class="i18n-en">One kit. Three ways forward.</span><span class="i18n-pt">Um kit. Três caminhos.</span></h2></div><div class="vx-currency-bar"></div></div>
+      <div class="kit-pricing-grid">{tiers.map((tier,i) => <article class:list={['kit-surface','kit-tier',{'kit-tier--featured':i===1}]}>
+        <div class="kit-tier__top"><span class="kit-card-index">0{i+1}</span>{i===1&&<span class="kit-tier__badge"><span class="i18n-en">More possibilities</span><span class="i18n-pt">Mais possibilidades</span></span>}</div>
+        <h3>{tier.name}</h3><div class="kit-tier__price" data-price-gbp={tier.prices.gbp} data-price-eur={tier.prices.eur} data-price-brl={tier.prices.brl}>{tier.prices.gbp}</div>
+        <ul>{tier.features.map(item => <li><span class="i18n-en">{item.en}</span><span class="i18n-pt">{item.pt}</span></li>)}</ul>
+        <a class:list={['kit-button','vx-checkout-btn',i===1?'kit-button--primary':'kit-button--secondary']} href={checkoutHref(tier.lookup,{next:preview.productRoute})} data-lookup={tier.lookup} data-label={`Buy ${tier.name}`}><span class="i18n-en">Choose {tier.name}</span><span class="i18n-pt">Escolher {tier.name}</span><span aria-hidden="true">↗</span></a>
+      </article>)}</div>
+    </section>
+    <section class="shell kit-section kit-faq-grid" id="faq" aria-labelledby="kit-faq-title"><div class="kit-section-heading"><span class="kit-overline"><span class="i18n-en">Before you choose</span><span class="i18n-pt">Antes de escolher</span></span><h2 id="kit-faq-title"><span class="i18n-en">Clear from<br />the beginning.</span><span class="i18n-pt">Clareza desde<br />o começo.</span></h2></div><div class="kit-faq-list">{preview.faq.map(item=><details><summary><span><span class="i18n-en">{item.question.en}</span><span class="i18n-pt">{item.question.pt}</span></span><span class="kit-faq-plus" aria-hidden="true">+</span></summary><p><span class="i18n-en">{item.answer.en}</span><span class="i18n-pt">{item.answer.pt}</span></p></details>)}</div></section>
+    <section class="shell kit-section kit-collection" aria-label="More VOLYNX kits"><div class="kit-section-heading"><span class="kit-overline">VOLYNX COLLECTION</span><h2><span class="i18n-en">Find your next chapter.</span><span class="i18n-pt">Encontre seu próximo capítulo.</span></h2></div><div class="kit-collection-grid">{kitPreviews.filter(item=>item.id!==preview.id).map(item=><a href={item.productRoute}><img src={item.art} alt="" width="100" height="100" loading="lazy"/><span><small><span class="i18n-en">Explore the kit</span><span class="i18n-pt">Explore o kit</span></small><strong>{item.name}</strong></span><span aria-hidden="true">↗</span></a>)}</div></section>
+  </main>
+  <FlagshipFooter />
+  <script is:inline src="/scripts/kit-checkout.js?v=20260906-release" defer></script>
+</FlagshipLayout>

@@ -56,8 +56,8 @@ export const kitPreviews: KitPreview[] = [
       pt: "Kit de portfolio",
     },
     title: {
-      en: "Make your portfolio look like you charge by the project, not the hour.",
-      pt: "Deixe seu portfolio com cara de quem cobra por projeto, não por hora.",
+      en: "Your work deserves a presence to match.",
+      pt: "Seu trabalho merece uma presença à altura.",
     },
     summary: {
       en: "Hero, projects, experience, skills and a clear hire-me CTA — all sections pre-built, mobile-first and ready to publish to your VOLYNX subdomain.",
@@ -214,8 +214,8 @@ export const kitPreviews: KitPreview[] = [
       pt: "Kit de agência",
     },
     title: {
-      en: "The agency site + closing system that takes 30 minutes to launch.",
-      pt: "O site de agência + sistema de fechamento que sobe em 30 minutos.",
+      en: "Present your agency. Bring your next proposal into focus.",
+      pt: "Apresente sua agência. Dê clareza à próxima proposta.",
     },
     summary: {
       en: "Site, proposal template, SOW with anti-scope-creep rules, onboarding checklist and base email templates — built to close clients faster and reduce the back-and-forth that kills margins.",
@@ -372,8 +372,8 @@ export const kitPreviews: KitPreview[] = [
       pt: "Kit SaaS",
     },
     title: {
-      en: "A landing page that sells your product, not its feature list.",
-      pt: "Uma landing page que vende seu produto, não a lista de features.",
+      en: "A clear starting point for your next product launch.",
+      pt: "Um começo claro para o próximo lançamento.",
     },
     summary: {
       en: "Conversion-focused sections, a clear three-plan pricing area, FAQ, social proof and a copy framework you can fill in instead of writing from scratch — built for SaaS launches that need to convert visitors fast.",
