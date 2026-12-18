@@ -37,6 +37,55 @@ const { preview } = Astro.props;
       </div>
     </section>
 
+    <section class="page-section page-section--tight kit-live-section" id="live-demo" aria-labelledby="kit-live-title" data-kit-live={preview.id}>
+      <div class="shell section-head">
+        <span class="eyebrow"><span class="i18n-en">Live kit preview</span><span class="i18n-pt">Preview do kit em uso</span></span>
+        <h2 id="kit-live-title"><span class="i18n-en">See the system before you buy it.</span><span class="i18n-pt">Veja o sistema antes de comprar.</span></h2>
+        <p><span class="i18n-en">Choose a tier, switch the presentation, and inspect the kind of page and workflow that arrives in your Builder draft.</span><span class="i18n-pt">Escolha um tier, troque a apresentação e veja o tipo de página e fluxo que chega no seu draft do Builder.</span></p>
+      </div>
+
+      <div class="shell">
+        <div class="kit-live-frame" id="kitLiveFrame">
+          <header class="kit-live-topbar">
+            <div class="kit-live-brand"><span class="kit-live-brand__mark">◆</span><strong>{preview.name}</strong><small id="kitLiveTierLabel">Starter preview</small></div>
+            <span class="kit-live-status"><span></span><span class="i18n-en">Interactive preview</span><span class="i18n-pt">Preview interativo</span></span>
+          </header>
+          <div class="kit-live-tierbar">
+            <span class="kit-live-tierbar__label"><span class="i18n-en">View as</span><span class="i18n-pt">Ver como</span></span>
+            <div id="kitLiveTiers" role="tablist" aria-label="Kit preview tiers"></div>
+          </div>
+          <div class="kit-live-workspace" id="kitLivePanel" role="tabpanel" tabindex="0" aria-labelledby="kitTier-starter">
+            <aside class="kit-live-sidebar" aria-label="Kit layout selector">
+              <span class="kit-live-sidebar__eyebrow"><span class="i18n-en">Choose a layout</span><span class="i18n-pt">Escolha um layout</span></span>
+              <strong id="kitLiveLayoutCount">3 available</strong>
+              <div class="kit-live-layouts" id="kitLiveLayouts"></div>
+              <p class="kit-live-note"><span class="kit-live-note__mark">↗</span><span class="i18n-en">Content stays editable after purchase.</span><span class="i18n-pt">O conteúdo continua editável depois da compra.</span></p>
+            </aside>
+            <div class="kit-live-canvas">
+              <div class="kit-live-canvas__head">
+                <div>
+                  <span class="kit-live-canvas__eyebrow" id="kitLiveEyebrow">Portfolio launch</span>
+                  <h3 id="kitLiveLayoutTitle">Minimal Portfolio</h3>
+                </div>
+                <span class="kit-live-canvas__badge"><span class="i18n-en">Fictional content</span><span class="i18n-pt">Conteúdo fictício</span></span>
+              </div>
+              <div class="kit-live-hero-card">
+                <span id="kitLiveHeroKicker">A sharper way to show the work.</span>
+                <strong id="kitLiveHeroTitle">Make the next click obvious.</strong>
+                <p id="kitLiveHeroCopy">Replace the demo copy with your own offer, proof and next step. The structure is already shaped for a real launch.</p>
+                <span class="kit-live-hero-action"><span class="i18n-en">Primary action</span><span class="i18n-pt">Ação principal</span> <b>→</b></span>
+              </div>
+              <div class="kit-live-blocks" id="kitLiveBlocks" aria-live="polite"></div>
+            </div>
+          </div>
+          <footer class="kit-live-footer">
+            <span><span class="i18n-en">Fictional preview · no account required · resets on refresh</span><span class="i18n-pt">Preview fictício · sem conta · reinicia ao atualizar</span></span>
+            <a href={`${preview.productRoute}#get-the-kit`}><span class="i18n-en">Choose this kit →</span><span class="i18n-pt">Escolher este kit →</span></a>
+          </footer>
+        </div>
+      </div>
+    </section>
+
     <section class="page-section page-section--tight">
       <div class="shell kit-preview-metrics">
         {preview.metrics.map((metric) => (
@@ -257,4 +306,169 @@ const { preview } = Astro.props;
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
+
+  .page-kit-preview .kit-live-frame {
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,.13);
+    border-radius: 24px;
+    background: linear-gradient(145deg, rgba(255,255,255,.07), rgba(255,255,255,.02) 48%, rgba(7,7,15,.9));
+    box-shadow: 0 24px 70px rgba(0,0,0,.28), inset 0 1px rgba(255,255,255,.08);
+  }
+  .page-kit-preview .kit-live-topbar,
+  .page-kit-preview .kit-live-tierbar,
+  .page-kit-preview .kit-live-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 15px 20px;
+    border-bottom: 1px solid rgba(255,255,255,.08);
+  }
+  .page-kit-preview .kit-live-brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .page-kit-preview .kit-live-brand__mark { color: #d6b36a; font-size: .7rem; text-shadow: 0 0 12px rgba(214,179,106,.7); }
+  .page-kit-preview .kit-live-brand strong { overflow: hidden; color: rgba(255,255,255,.9); font-size: .78rem; text-overflow: ellipsis; white-space: nowrap; }
+  .page-kit-preview .kit-live-brand small { color: rgba(255,255,255,.42); font-size: .66rem; white-space: nowrap; }
+  .page-kit-preview .kit-live-status { display: inline-flex; align-items: center; gap: 7px; color: #8ee8c6; font-size: .64rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; white-space: nowrap; }
+  .page-kit-preview .kit-live-status > span:first-child { width: 6px; height: 6px; border-radius: 50%; background: #55d6b0; box-shadow: 0 0 12px rgba(85,214,176,.8); }
+  .page-kit-preview .kit-live-tierbar { justify-content: flex-start; flex-wrap: wrap; }
+  .page-kit-preview .kit-live-tierbar__label,
+  .page-kit-preview .kit-live-sidebar__eyebrow,
+  .page-kit-preview .kit-live-canvas__eyebrow { color: rgba(255,255,255,.42); font-size: .63rem; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; }
+  .page-kit-preview .kit-live-tierbar__label { margin-right: 3px; }
+  .page-kit-preview #kitLiveTiers { display: flex; flex-wrap: wrap; gap: 7px; }
+  .page-kit-preview .kit-live-tier,
+  .page-kit-preview .kit-live-layout { border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.035); color: rgba(255,255,255,.6); font: inherit; cursor: pointer; transition: .18s ease; }
+  .page-kit-preview .kit-live-tier { min-height: 32px; padding: 0 11px; border-radius: 999px; font-size: .7rem; font-weight: 700; }
+  .page-kit-preview .kit-live-tier:hover,
+  .page-kit-preview .kit-live-tier.is-active { border-color: rgba(214,179,106,.48); background: rgba(214,179,106,.12); color: #fff; }
+  .page-kit-preview .kit-live-workspace { display: grid; grid-template-columns: 190px minmax(0, 1fr); min-height: 390px; }
+  .page-kit-preview .kit-live-sidebar { padding: 21px 14px; border-right: 1px solid rgba(255,255,255,.08); background: rgba(5,6,14,.3); }
+  .page-kit-preview .kit-live-sidebar__eyebrow { display: block; padding: 0 8px; }
+  .page-kit-preview .kit-live-sidebar > strong { display: block; margin: 6px 8px 12px; color: rgba(255,255,255,.82); font-size: .78rem; }
+  .page-kit-preview .kit-live-layouts { display: grid; gap: 6px; }
+  .page-kit-preview .kit-live-layout { width: 100%; padding: 9px; border-color: transparent; border-radius: 9px; font-size: .71rem; text-align: left; }
+  .page-kit-preview .kit-live-layout:hover,
+  .page-kit-preview .kit-live-layout.is-active { border-color: rgba(139,92,246,.35); background: rgba(139,92,246,.12); color: #fff; }
+  .page-kit-preview .kit-live-note { display: flex; gap: 7px; margin: 16px 8px 0; color: rgba(255,255,255,.4); font-size: .65rem; line-height: 1.45; }
+  .page-kit-preview .kit-live-note__mark { color: #d6b36a; }
+  .page-kit-preview .kit-live-canvas { min-width: 0; padding: 24px; }
+  .page-kit-preview .kit-live-canvas__head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 15px; }
+  .page-kit-preview .kit-live-canvas h3 { margin: 5px 0 0; color: #fff; font-size: clamp(1.1rem, 2vw, 1.45rem); letter-spacing: -.04em; }
+  .page-kit-preview .kit-live-canvas__badge { padding: 5px 7px; border: 1px solid rgba(255,255,255,.12); border-radius: 6px; color: rgba(255,255,255,.45); font-size: .6rem; white-space: nowrap; }
+  .page-kit-preview .kit-live-hero-card { position: relative; overflow: hidden; min-height: 150px; padding: 21px; border: 1px solid rgba(255,255,255,.11); border-radius: 15px; background: radial-gradient(circle at 85% 12%, rgba(139,92,246,.24), transparent 38%), linear-gradient(135deg, rgba(255,255,255,.07), rgba(255,255,255,.025)); }
+  .page-kit-preview .kit-live-hero-card::after { content: ''; position: absolute; right: 8%; bottom: -50px; width: 130px; height: 130px; border: 1px solid rgba(255,255,255,.12); border-radius: 50%; box-shadow: 0 0 0 18px rgba(255,255,255,.025), 0 0 0 36px rgba(255,255,255,.018); }
+  .page-kit-preview .kit-live-hero-card > * { position: relative; z-index: 1; display: block; max-width: 620px; }
+  .page-kit-preview .kit-live-hero-card > span:first-child { color: #c4b5fd; font-size: .64rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+  .page-kit-preview .kit-live-hero-card strong { margin-top: 9px; color: #fff; font-size: clamp(1.2rem, 2.5vw, 1.9rem); letter-spacing: -.05em; }
+  .page-kit-preview .kit-live-hero-card p { margin: 8px 0 0; color: rgba(255,255,255,.54); font-size: .73rem; line-height: 1.5; }
+  .page-kit-preview .kit-live-hero-action { margin-top: 14px; color: #f0d59a; font-size: .68rem; font-weight: 800; }
+  .page-kit-preview .kit-live-hero-action b { margin-left: 5px; }
+  .page-kit-preview .kit-live-blocks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+  .page-kit-preview .kit-live-block { padding: 12px; border: 1px solid rgba(255,255,255,.09); border-radius: 10px; background: rgba(255,255,255,.035); }
+  .page-kit-preview .kit-live-block strong { display: block; color: rgba(255,255,255,.82); font-size: .72rem; }
+  .page-kit-preview .kit-live-block span { display: block; margin-top: 5px; color: rgba(255,255,255,.4); font-size: .62rem; line-height: 1.4; }
+  .page-kit-preview .kit-live-footer { border-top: 1px solid rgba(255,255,255,.08); border-bottom: 0; color: rgba(255,255,255,.38); font-size: .64rem; }
+  .page-kit-preview .kit-live-footer a { color: #d6b36a; font-weight: 800; white-space: nowrap; }
+  @media (max-width: 760px) {
+    .page-kit-preview .kit-live-workspace { grid-template-columns: 1fr; }
+    .page-kit-preview .kit-live-sidebar { border-right: 0; border-bottom: 1px solid rgba(255,255,255,.08); }
+    .page-kit-preview .kit-live-layouts { display: flex; overflow-x: auto; }
+    .page-kit-preview .kit-live-layout { flex: 0 0 auto; width: auto; }
+  }
+  @media (max-width: 560px) {
+    .page-kit-preview .kit-live-topbar,
+    .page-kit-preview .kit-live-tierbar,
+    .page-kit-preview .kit-live-canvas,
+    .page-kit-preview .kit-live-footer { padding-left: 14px; padding-right: 14px; }
+    .page-kit-preview .kit-live-topbar { align-items: flex-start; flex-direction: column; }
+    .page-kit-preview .kit-live-canvas__head { align-items: flex-start; flex-direction: column; }
+    .page-kit-preview .kit-live-blocks { grid-template-columns: 1fr; }
+    .page-kit-preview .kit-live-footer { align-items: flex-start; flex-direction: column; }
+  }
 </style>
+
+<script is:inline>
+  (() => {
+    const root = document.querySelector('[data-kit-live]');
+    if (!root) return;
+
+    const kitId = root.getAttribute('data-kit-live') || 'portfolio';
+    const tiersEl = document.getElementById('kitLiveTiers');
+    const layoutsEl = document.getElementById('kitLiveLayouts');
+    const tierLabel = document.getElementById('kitLiveTierLabel');
+    const layoutCount = document.getElementById('kitLiveLayoutCount');
+    const layoutTitle = document.getElementById('kitLiveLayoutTitle');
+    const eyebrow = document.getElementById('kitLiveEyebrow');
+    const heroKicker = document.getElementById('kitLiveHeroKicker');
+    const heroTitle = document.getElementById('kitLiveHeroTitle');
+    const heroCopy = document.getElementById('kitLiveHeroCopy');
+    const blocksEl = document.getElementById('kitLiveBlocks');
+    if (!tiersEl || !layoutsEl || !tierLabel || !layoutCount || !layoutTitle || !eyebrow || !heroKicker || !heroTitle || !heroCopy || !blocksEl) return;
+
+    const copy = (en, pt) => ({ en, pt });
+    const demos = {
+      portfolio: {
+        tiers: [
+          { id: 'starter', name: 'Starter', label: copy('Personal launch', 'Lançamento pessoal'), layouts: ['Minimal Portfolio', 'Project Grid', 'Recruiter Focus'], hero: copy('A sharper way to show the work.', 'Uma forma mais forte de mostrar seu trabalho.'), title: copy('Make the next click obvious.', 'Deixe o próximo clique óbvio.'), body: copy('Replace the demo copy with your own work, bio and availability. The structure is already shaped for a credible first impression.', 'Troque a copy de demo pelo seu trabalho, bio e disponibilidade. A estrutura já vem pronta para uma primeira impressão confiável.'), blocks: [copy('Hero + intro', 'Hero + introdução'), copy('Projects grid', 'Grid de projetos'), copy('Hire-me CTA', 'CTA de contratação')] },
+          { id: 'pro', name: 'Pro', label: copy('Client-ready portfolio', 'Portfolio pronto para clientes'), layouts: ['Editorial Case Study', 'Split Project', 'Proof First'], hero: copy('Show the thinking behind the work.', 'Mostre o raciocínio por trás do trabalho.'), title: copy('Proof, not just polished screens.', 'Prova, não apenas telas bonitas.'), body: copy('Add context, role, outcomes and testimonials so the portfolio sells your capability before the call.', 'Adicione contexto, papel, resultados e depoimentos para o portfolio vender sua capacidade antes da conversa.'), blocks: [copy('Case study flow', 'Fluxo de case study'), copy('Testimonials', 'Depoimentos'), copy('Availability + contact', 'Disponibilidade + contato')] },
+          { id: 'studio', name: 'Studio', label: copy('Full personal system', 'Sistema pessoal completo'), layouts: ['Full Editorial', 'Dark / Light', 'Studio Showcase'], hero: copy('Turn your body of work into a destination.', 'Transforme seu trabalho em um destino.'), title: copy('A complete personal operating system.', 'Um sistema pessoal completo.'), body: copy('Use the full section library, additional pages and theme system to make every part of your reputation feel intentional.', 'Use a biblioteca completa, páginas extras e o sistema de temas para tornar cada parte da sua reputação intencional.'), blocks: [copy('Experience timeline', 'Timeline de experiência'), copy('About + contact pages', 'Páginas sobre + contato'), copy('Theme system', 'Sistema de temas')] }
+        ]
+      },
+      agency: {
+        tiers: [
+          { id: 'starter', name: 'Starter', label: copy('First client path', 'Primeiro caminho de cliente'), layouts: ['Focused Agency', 'Services First', 'Solo Studio'], hero: copy('Make your offer easier to trust.', 'Deixe sua oferta mais fácil de confiar.'), title: copy('A clear path from service to yes.', 'Um caminho claro do serviço ao sim.'), body: copy('Replace the demo offer with your services, proof and process. The site is built to create a confident first conversation.', 'Troque a oferta de demo por seus serviços, provas e processo. O site é feito para criar uma primeira conversa confiante.'), blocks: [copy('Offer + services', 'Oferta + serviços'), copy('Proof grid', 'Grid de provas'), copy('Contact CTA', 'CTA de contato')] },
+          { id: 'pro', name: 'Agency Pro', label: copy('Commercial agency system', 'Sistema comercial de agência'), layouts: ['Conversion Agency', 'Case Study Lead', 'Proposal Ready'], hero: copy('Sell the outcome before the scope call.', 'Venda o resultado antes da conversa de escopo.'), title: copy('Positioning that closes.', 'Posicionamento que fecha.'), body: copy('Pair stronger proof with packages, metrics and an offer frame that makes the next commercial step feel obvious.', 'Combine provas mais fortes com pacotes, métricas e uma oferta que torna o próximo passo comercial óbvio.'), blocks: [copy('Packages + pricing', 'Pacotes + preços'), copy('Metrics + case studies', 'Métricas + cases'), copy('Proposal handoff', 'Handoff para proposta')] },
+          { id: 'studio', name: 'Studio', label: copy('Full agency delivery system', 'Sistema completo de entrega'), layouts: ['Agency Showcase', 'Retainer Studio', 'Full Service'], hero: copy('Make the whole agency feel ready.', 'Faça a agência inteira parecer pronta.'), title: copy('A site and delivery system in one place.', 'Site e sistema de entrega em um só lugar.'), body: copy('Extend the public site with service detail, case studies and proposal-ready material for a consistent client journey.', 'Estenda o site com detalhes de serviço, cases e materiais prontos para proposta em uma jornada consistente.'), blocks: [copy('Service detail', 'Detalhe de serviços'), copy('Case study library', 'Biblioteca de cases'), copy('Proposal + onboarding', 'Proposta + onboarding')] }
+        ]
+      },
+      saas: {
+        tiers: [
+          { id: 'starter', name: 'Launch', label: copy('Focused product launch', 'Lançamento de produto focado'), layouts: ['Product Launch', 'Waitlist First', 'Single Offer'], hero: copy('Make the product obvious fast.', 'Deixe o produto claro rapidamente.'), title: copy('Clarity before complexity.', 'Clareza antes da complexidade.'), body: copy('Start with the product promise, the key proof and one clean next step. Everything else can wait until the signal is real.', 'Comece pela promessa, prova principal e um próximo passo claro. O resto pode esperar até o sinal ser real.'), blocks: [copy('Product hero', 'Hero do produto'), copy('Benefits + proof', 'Benefícios + prova'), copy('Single CTA', 'CTA único')] },
+          { id: 'pro', name: 'Growth', label: copy('Conversion product page', 'Página de produto para conversão'), layouts: ['Growth SaaS', 'Feature Split', 'Metrics First'], hero: copy('Give the growing product room to convert.', 'Dê espaço para o produto em crescimento converter.'), title: copy('Proof, features and pricing in rhythm.', 'Prova, features e pricing no ritmo certo.'), body: copy('Add feature depth, metrics, objections and pricing so the page can handle a more informed buyer.', 'Adicione features, métricas, objeções e pricing para a página atender um comprador mais informado.'), blocks: [copy('Feature system', 'Sistema de features'), copy('Metrics + proof', 'Métricas + prova'), copy('Pricing tiers', 'Tiers de pricing')] },
+          { id: 'studio', name: 'Scale', label: copy('Full product marketing system', 'Sistema completo de marketing de produto'), layouts: ['Product Story', 'Docs + Roadmap', 'Scale Launch'], hero: copy('Turn product depth into momentum.', 'Transforme profundidade de produto em impulso.'), title: copy('The system behind a serious launch.', 'O sistema por trás de um lançamento sério.'), body: copy('Use the complete page system with docs, roadmap and richer proof to keep future launches coherent instead of rebuilding from zero.', 'Use o sistema completo com docs, roadmap e provas mais ricas para manter futuros lançamentos coerentes.'), blocks: [copy('Changelog + roadmap', 'Changelog + roadmap'), copy('Docs starter', 'Docs starter'), copy('Full pricing comparison', 'Comparação completa de pricing')] }
+        ]
+      }
+    };
+
+    let selectedTier = 'starter';
+    let selectedLayout = 0;
+
+    function isPt() {
+      try { return localStorage.getItem('volynx_lang') === 'pt' || document.documentElement.lang.toLowerCase().startsWith('pt'); } catch (_) { return document.documentElement.lang.toLowerCase().startsWith('pt'); }
+    }
+
+    function render() {
+      const kit = demos[kitId] || demos.portfolio;
+      const tier = kit.tiers.find((item) => item.id === selectedTier) || kit.tiers[0];
+      const layout = tier.layouts[selectedLayout] || tier.layouts[0];
+      const pt = isPt();
+      tierLabel.textContent = tier.name + (pt ? ' · demonstração' : ' preview');
+      layoutCount.textContent = tier.layouts.length + (pt ? ' disponíveis' : ' available');
+      tiersEl.innerHTML = kit.tiers.map((item) => '<button type="button" class="kit-live-tier' + (item.id === selectedTier ? ' is-active' : '') + '" data-kit-tier="' + item.id + '" id="kitTier-' + item.id + '" role="tab" aria-controls="kitLivePanel" tabindex="' + (item.id === selectedTier ? '0' : '-1') + '" aria-selected="' + (item.id === selectedTier ? 'true' : 'false') + '">' + item.name + '</button>').join('');
+      document.getElementById('kitLivePanel').setAttribute('aria-labelledby', 'kitTier-' + tier.id);
+      layoutsEl.innerHTML = tier.layouts.map((item, index) => '<button type="button" class="kit-live-layout' + (index === selectedLayout ? ' is-active' : '') + '" data-kit-layout="' + index + '">' + item + '</button>').join('');
+      eyebrow.textContent = pt ? tier.label.pt : tier.label.en;
+      layoutTitle.textContent = layout;
+      heroKicker.textContent = pt ? tier.hero.pt : tier.hero.en;
+      heroTitle.textContent = pt ? tier.title.pt : tier.title.en;
+      heroCopy.textContent = pt ? tier.body.pt : tier.body.en;
+      blocksEl.innerHTML = tier.blocks.map((item) => '<article class="kit-live-block"><strong>' + (pt ? item.pt : item.en) + '</strong><span>' + (pt ? 'Incluído neste tier' : 'Included in this tier') + '</span></article>').join('');
+      tiersEl.querySelectorAll('[data-kit-tier]').forEach((button) => button.addEventListener('click', () => { selectedTier = button.getAttribute('data-kit-tier') || 'starter'; selectedLayout = 0; render(); document.getElementById('kitTier-' + selectedTier).focus(); }));
+      layoutsEl.querySelectorAll('[data-kit-layout]').forEach((button) => button.addEventListener('click', () => { selectedLayout = Number(button.getAttribute('data-kit-layout') || 0); render(); }));
+    }
+
+    tiersEl.addEventListener('keydown', (event) => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      event.preventDefault();
+      const tiers = (demos[kitId] || demos.portfolio).tiers;
+      const index = tiers.findIndex((item) => item.id === selectedTier);
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? tiers.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + tiers.length) % tiers.length;
+      selectedTier = tiers[next].id;
+      selectedLayout = 0;
+      render();
+      document.getElementById('kitTier-' + selectedTier).focus();
+    });
+    window.addEventListener('vx:lang-changed', render);
+    render();
+  })();
+</script>

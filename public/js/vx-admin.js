@@ -28,6 +28,7 @@
 
   var ADMIN_CACHE_KEY = 'volynx_is_admin';
   var ADMIN_CACHE_TS_KEY = 'volynx_is_admin_ts';
+  var ADMIN_CACHE_UID_KEY = 'volynx_is_admin_uid';
   var ADMIN_CACHE_TTL_MS = 5 * 60 * 1000;
   var INF = '∞';
   var LOG_PREFIX = '[vx-admin]';
@@ -39,7 +40,15 @@
   log('script loaded');
 
   function getJwt() {
-    try { return localStorage.getItem('volynx_access_token') || ''; } catch (_) { return ''; }
+    try {
+      var jwt = localStorage.getItem('volynx_access_token') || '';
+      var payload = decodeJwtPayload(jwt);
+      // A stale access token is not a session. In particular, it must never
+      // be enough to activate founder/admin UI after the header has reverted
+      // to "Login".
+      if (!payload || !payload.exp || (payload.exp * 1000) <= (Date.now() + 30000)) return '';
+      return jwt;
+    } catch (_) { return ''; }
   }
 
   function decodeJwtPayload(jwt) {
@@ -52,20 +61,24 @@
     } catch (_) { return null; }
   }
 
-  function readCachedAdmin() {
+  function readCachedAdmin(uid) {
     try {
       var ts = parseInt(localStorage.getItem(ADMIN_CACHE_TS_KEY) || '0', 10);
       if (Date.now() - ts > ADMIN_CACHE_TTL_MS) return null;
       var v = localStorage.getItem(ADMIN_CACHE_KEY);
-      if (v === null) return null;
+      var cachedUid = localStorage.getItem(ADMIN_CACHE_UID_KEY) || '';
+      // Never reuse an admin decision made for another account.
+      if (v === null || !uid || cachedUid !== uid) return null;
       return v === '1';
     } catch (_) { return null; }
   }
 
-  function writeCachedAdmin(isAdmin) {
+  function writeCachedAdmin(isAdmin, uid) {
     try {
       localStorage.setItem(ADMIN_CACHE_KEY, isAdmin ? '1' : '0');
       localStorage.setItem(ADMIN_CACHE_TS_KEY, String(Date.now()));
+      if (uid) localStorage.setItem(ADMIN_CACHE_UID_KEY, String(uid));
+      else localStorage.removeItem(ADMIN_CACHE_UID_KEY);
     } catch (_) {}
   }
 
@@ -73,6 +86,7 @@
     try {
       localStorage.removeItem(ADMIN_CACHE_KEY);
       localStorage.removeItem(ADMIN_CACHE_TS_KEY);
+      localStorage.removeItem(ADMIN_CACHE_UID_KEY);
     } catch (_) {}
   }
 
@@ -363,7 +377,18 @@
   window.VxAdmin = {
     isAdmin: function () { return !!window.VX_IS_ADMIN; },
     refresh: function () { clearAdminCache(); window.VX_IS_ADMIN = false; return detectAndActivate(); },
-    forceOn: function () { activateAdminMode(); writeCachedAdmin(true); },
+    forceOn: function () {
+      var jwt = getJwt();
+      if (!jwt) {
+        clearAdminCache();
+        deactivateAdminMode();
+        return false;
+      }
+      var payload = decodeJwtPayload(jwt);
+      activateAdminMode();
+      writeCachedAdmin(true, payload && payload.sub);
+      return true;
+    },
     forceOff: function () {
       writeCachedAdmin(false);
       deactivateAdminMode();
@@ -380,12 +405,13 @@
     }
 
     var payload = decodeJwtPayload(jwt);
+    var uid = payload && payload.sub ? String(payload.sub) : '';
     var email = payload && payload.email ? String(payload.email).toLowerCase() : '';
 
     // Path 1 — email allowlist (fastest, JWT-only)
     if (email && ADMIN_EMAIL_ALLOWLIST.indexOf(email) !== -1) {
       log('detected via email allowlist:', email);
-      writeCachedAdmin(true);
+      writeCachedAdmin(true, uid);
       activateAdminMode();
       return true;
     }
@@ -393,19 +419,23 @@
     // Path 2 — JWT app_metadata.is_admin
     if (payload && payload.app_metadata && payload.app_metadata.is_admin === true) {
       log('detected via JWT app_metadata.is_admin');
-      writeCachedAdmin(true);
+      writeCachedAdmin(true, uid);
       activateAdminMode();
       return true;
     }
 
     // Path 3 — cached
-    var cached = readCachedAdmin();
+    var cached = readCachedAdmin(uid);
     if (cached === true) {
       log('detected via cache');
       activateAdminMode();
       fetchAdminViaRest(jwt).then(function (fresh) {
-        writeCachedAdmin(!!fresh);
-        if (!fresh) log('cache stale — admin status revoked, will deactivate next reload');
+        if (getJwt() !== jwt) return;
+        writeCachedAdmin(!!fresh, uid);
+        if (!fresh) {
+          deactivateAdminMode();
+          log('cache stale — admin status revoked');
+        }
       });
       return true;
     }
@@ -415,7 +445,8 @@
 
     // Path 4 — REST fetch
     var fresh = await fetchAdminViaRest(jwt);
-    writeCachedAdmin(!!fresh);
+    if (getJwt() !== jwt) return false;
+    writeCachedAdmin(!!fresh, uid);
     if (fresh) {
       activateAdminMode();
       return true;

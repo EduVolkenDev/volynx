@@ -194,7 +194,7 @@ const { current = "", brandHref = ROUTES.home, ctaHref = ROUTES.pricing, ctaLabe
   <!-- MOBILE MENU -->
   <nav class="vx-mobile" id="mobileNav" aria-label="Mobile" data-i18n-aria="aria.mobile_nav">
     {navGroups.map((group) => (
-      <div class="vx-mobile-group" data-vx-mobile-group>
+      <div class="vx-mobile-group" data-vx-mobile-group={group.key}>
         <button type="button" class="vx-mobile-group__trigger" aria-expanded="false" data-vx-mobile-trigger>
           <span><span class="i18n-en">{group.label}</span><span class="i18n-pt">{group.labelPt || group.label}</span></span>
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -814,6 +814,11 @@ const { current = "", brandHref = ROUTES.home, ctaHref = ROUTES.pricing, ctaLabe
     background: rgba(125,249,255,.04);
     box-shadow: 0 0 28px rgba(125,249,255,.08), inset 0 0 22px rgba(125,249,255,.025);
   }
+  .vx-mobile-group[data-vx-mobile-group="volynx"] { --mobile-accent: #d6b36a; --mobile-glow: rgba(214,179,106,.12); }
+  .vx-mobile-group[data-vx-mobile-group="build"] { --mobile-accent: #a78bfa; --mobile-glow: rgba(167,139,250,.12); }
+  .vx-mobile-group[data-vx-mobile-group="lab"] { --mobile-accent: #7df9ff; --mobile-glow: rgba(125,249,255,.12); }
+  .vx-mobile-group[data-vx-mobile-group="services"] { --mobile-accent: #f0a6ca; --mobile-glow: rgba(240,166,202,.12); }
+  .vx-mobile-group[data-vx-mobile-group].is-open { border-color: color-mix(in srgb, var(--mobile-accent) 38%, transparent); background: var(--mobile-glow); box-shadow: 0 0 30px var(--mobile-glow), inset 0 0 24px var(--mobile-glow); }
   .vx-mobile-group__trigger {
     width: 100%;
     min-height: 54px;
@@ -832,7 +837,7 @@ const { current = "", brandHref = ROUTES.home, ctaHref = ROUTES.pricing, ctaLabe
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
   }
-  .vx-mobile-group__trigger svg { color: rgba(125,249,255,.55); transition: transform .2s ease; }
+  .vx-mobile-group__trigger svg { color: var(--mobile-accent, rgba(125,249,255,.55)); transition: transform .2s ease; }
   .vx-mobile-group.is-open .vx-mobile-group__trigger svg { transform: rotate(180deg); }
   .vx-mobile-group__panel {
     display: grid;
@@ -847,10 +852,10 @@ const { current = "", brandHref = ROUTES.home, ctaHref = ROUTES.pricing, ctaLabe
     justify-content: space-between;
     gap: 8px;
     padding: 9px 10px !important;
-    border: 1px solid rgba(214,168,79,.22);
+    border: 1px solid color-mix(in srgb, var(--mobile-accent, #d6b36a) 42%, transparent);
     border-radius: 8px;
-    background: rgba(214,168,79,.07);
-    color: #f5d78f !important;
+    background: color-mix(in srgb, var(--mobile-accent, #d6b36a) 10%, transparent);
+    color: var(--mobile-accent, #f5d78f) !important;
     font-size: 12px !important;
     font-weight: 850 !important;
   }
@@ -876,9 +881,9 @@ const { current = "", brandHref = ROUTES.home, ctaHref = ROUTES.pricing, ctaLabe
     display: grid;
     place-items: center;
     overflow: hidden;
-    border: 1px solid rgba(255,255,255,.08);
+    border: 1px solid color-mix(in srgb, var(--mobile-accent, #7df9ff) 35%, transparent);
     border-radius: 8px;
-    background: rgba(255,255,255,.04);
+    background: radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--mobile-accent, #7df9ff) 18%, transparent), rgba(255,255,255,.035));
   }
   .vx-mobile-group__icon img { width: 32px; height: 32px; object-fit: contain; display: block; }
   .vx-mobile-group__item > span:last-child { display: grid; gap: 2px; min-width: 0; }
@@ -889,6 +894,8 @@ const { current = "", brandHref = ROUTES.home, ctaHref = ROUTES.pricing, ctaLabe
     font-weight: 550;
     line-height: 1.35;
   }
+  .vx-mobile-group__item strong { color: rgba(255,255,255,.94); }
+  .vx-mobile-group__item:hover { background: color-mix(in srgb, var(--mobile-accent, #7df9ff) 8%, rgba(255,255,255,.025)); }
   .vx-mobile a, .vx-mobile__profile {
     display: block;
     padding: 14px 4px;
