@@ -7,9 +7,9 @@ import { ROUTES } from "../../data/routes";
 const landingBriefHref = "#quote";
 const contactFallbackHref = `${ROUTES.contact}?product=services&intent=landing-express#contactForm`;
 const portfolio = [
-  { name: "Pratti Beautê", cover: "/assets/portfolio-showcase/pratti-cover.webp", href: "https://eduardovolken.com/work/pratti-beaute/", labelEn: "Beauty & services", labelPt: "Beleza e serviços", en: "An editorial brand presence with clear paths for services, bookings and education.", pt: "Uma presença de marca editorial com caminhos claros para serviços, agendamentos e educação." },
-  { name: "Palavras do Universo", cover: "/assets/portfolio-showcase/pdu-cover.webp", href: "https://eduardovolken.com/work/palavras-do-universo/", labelEn: "Digital product", labelPt: "Produto digital", en: "A distinctive visual identity and a guided experience designed around personal discovery.", pt: "Uma identidade visual marcante e uma experiência guiada de descoberta pessoal." },
-  { name: "VOLYNX", cover: "/assets/portfolio-showcase/volynx-cover.webp", href: "https://eduardovolken.com/work/volynx/", labelEn: "Digital ecosystem", labelPt: "Ecossistema digital", en: "A connected platform that brings products, tools and commercial journeys together.", pt: "Uma plataforma integrada que reúne produtos, ferramentas e jornadas comerciais." },
+  { name: "Pratti Beautê", logo: "/assets/portfolio-showcase/pratti-gold-final-landing.webp", mark: null, cover: "/assets/portfolio-showcase/pratti-cover.webp", href: "https://eduardovolken.com/work/pratti-beaute/", labelEn: "Beauty & services", labelPt: "Beleza e serviços", en: "An editorial brand presence with clear paths for services, bookings and education.", pt: "Uma presença de marca editorial com caminhos claros para serviços, agendamentos e educação." },
+  { name: "Palavras do Universo", logo: "/assets/portfolio-showcase/new-palavrasuniverso-logo.webp", mark: null, cover: "/assets/portfolio-showcase/pdu-cover.webp", href: "https://eduardovolken.com/work/palavras-do-universo/", labelEn: "Digital product", labelPt: "Produto digital", en: "A distinctive visual identity and a guided experience designed around personal discovery.", pt: "Uma identidade visual marcante e uma experiência guiada de descoberta pessoal." },
+  { name: "VOLYNX", logo: "/assets/wordmark-dark-trimmed.webp", mark: "/assets/V.webp", cover: "/assets/portfolio-showcase/volynx-cover.webp", href: "https://eduardovolken.com/work/volynx/", labelEn: "Digital ecosystem", labelPt: "Ecossistema digital", en: "A connected platform that brings products, tools and commercial journeys together.", pt: "Uma plataforma integrada que reúne produtos, ferramentas e jornadas comerciais." },
 ] as const;
 ---
 
@@ -73,6 +73,10 @@ const portfolio = [
       <div class="shell lx-work-grid">
         {portfolio.map((project) => (
           <article class="panel lx-work-card">
+            <div class:list={["lx-work-brand", project.mark && "lx-work-brand--lockup"]} aria-hidden="true">
+              {project.mark && <img class="lx-work-brand-mark" src={project.mark} alt="" loading="lazy" decoding="async" />}
+              <img class="lx-work-logo" src={project.logo} alt="" loading="lazy" decoding="async" />
+            </div>
             <a class="lx-work-image" href={project.href} target="_blank" rel="noopener noreferrer" aria-label={project.name} data-analytics-event="landing_express_portfolio">
               <img src={project.cover} alt={project.name} loading="lazy" decoding="async" />
             </a>
@@ -290,6 +294,10 @@ const portfolio = [
   #quote, #work { scroll-margin-top: 95px; }
   .lx-work-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(16px, 2vw, 28px); }
   .lx-work-card { padding: 0; overflow: hidden; min-width: 0; display: flex; flex-direction: column; background: linear-gradient(145deg, #1b202a, #0b111b); border-color: rgba(223,204,160,.2); }
+  .lx-work-brand { display: flex; align-items: center; justify-content: center; gap: 12px; height: clamp(128px, 12vw, 168px); padding: 14px 22px; background: radial-gradient(ellipse at center, rgba(231,208,151,.06), transparent 76%), #111620; border-bottom: 1px solid rgba(223,204,160,.13); }
+  .lx-work-logo { display: block; max-width: min(100%, 240px); width: auto; max-height: 100%; height: auto; object-fit: contain; }
+  .lx-work-brand--lockup .lx-work-logo { width: min(65%, 180px); max-height: 100%; }
+  .lx-work-brand-mark { display: block; width: clamp(46px, 5vw, 66px); height: auto; max-height: 100%; object-fit: contain; }
   .lx-work-image { display: block; aspect-ratio: 16 / 10; overflow: hidden; background: #141821; }
   .lx-work-image img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
   .lx-work-copy { display: flex; flex-direction: column; flex: 1; gap: 10px; padding: clamp(18px, 2.4vw, 28px); }
