@@ -57,11 +57,13 @@ function editor({ storageFails = false, responseFails = false, denied = false, e
   context.window = context;
   vm.runInNewContext(source.replace("window.VxQRGenProduct = {", `window.testEditor = {
     saveProject, applyState, getState, exportFinal, requestPremiumExport, exportQrFile,
+    getWorkspaceProjects, refreshSavedWorkspace, createDynamicQrRecord, createDynamicQr, validateExport,
+    setManaged(rows) { managedProjects = rows; managedSessionKey = savedSessionKey(getSession()); },
     setPlan(plan) { currentPlan = plan; },
     setActive(id) { activeProjectId = id; },
   };
   window.VxQRGenProduct = {`), context);
-  return { api: context.testEditor, fields, values, downloads, renders, requestCount: () => requests };
+  return { context, api: context.testEditor, fields, values, downloads, renders, requestCount: () => requests };
 }
 
 test("SVG 4096 exports the authorized settings with the preview renderer", async () => {
@@ -87,9 +89,9 @@ test("failed premium requests show feedback, unlock retry and create no download
   assert.match(e.fields.get("qgMessage").textContent, /unavailable/i);
   assert.equal(e.fields.get("qgExportBtn").disabled, false);
 });
-test("storage failure is reported and a retry does not claim a saved project", () => {
+test("storage failure is reported and a retry does not claim a saved project", async () => {
   const e = editor({ storageFails: true });
-  e.api.saveProject(); e.api.saveProject();
+  await e.api.saveProject(); await e.api.saveProject();
   assert.match(e.fields.get("qgMessage").textContent, /Could not save/);
   assert.equal(e.values.has("volynx_qrgen_projects_v1"), false);
 });
@@ -146,4 +148,61 @@ test("premium export succeeds even when metadata logging rejects", async () => {
   assert.equal(await e.api.requestPremiumExport(e.api.getState()), true);
   assert.equal(e.downloads.length, 1);
   assert.equal(e.fields.get("qgMessage").dataset.kind, "ok");
+});
+
+test("saved managed QRs appear alongside drafts without repeating their short link", () => {
+  const e = editor();
+  e.values.set("volynx_qrgen_projects_v1", JSON.stringify([{ id: "saved-design", name: "Pratti Beautê", state: { mode: "dynamic", dynamicShortUrl: "https://qr.volynx.world/original" } }]));
+  e.api.setManaged([
+    { id: "managed:original", state: { dynamicShortUrl: "https://qr.volynx.world/original" } },
+    { id: "managed:another", state: { dynamicShortUrl: "https://qr.volynx.world/another" } },
+  ]);
+  const rows = e.api.getWorkspaceProjects();
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].name, "Pratti Beautê");
+});
+test("disabled VX path never invokes a token debit when SVG is locked", async () => {
+  const e = editor(); let spent = 0;
+  e.context.VxLab = { spendVxAction: async () => { spent++; return { ok: true }; } };
+  const validation = e.api.validateExport(e.api.getState());
+  assert.equal(validation.action, "upgrade");
+  assert.notEqual(validation.action, "vx_svg_export");
+  await e.api.exportFinal();
+  assert.equal(spent, 0);
+  assert.equal(e.downloads.length, 1); // mocked server authorizes a plan export, never a VX debit
+});
+test("dynamic QR creation reports a network failure and restores the create button", async () => {
+  const e = editor();
+  e.fields.set("qgDynamicTarget", { value: "https://volynx.world/" });
+  e.fields.set("qgDynamicLabel", { value: "TEST ONLY" });
+  e.fields.set("qgDynamicMessage", { dataset: {}, textContent: "" });
+  e.fields.set("qgCreateDynamicBtn", { textContent: "Create", disabled: false });
+  e.context.fetch = async (url) => {
+    if (url === "/config.json") return { ok: true, json: async () => ({ supabaseUrl: "https://example.test", supabaseAnonKey: "test" }) };
+    throw Error("Offline");
+  };
+  await e.api.createDynamicQr();
+  assert.match(e.fields.get("qgDynamicMessage").textContent, /Could not create/);
+  assert.equal(e.fields.get("qgCreateDynamicBtn").disabled, false);
+});
+
+test("switching accounts or signing out immediately hides previously managed QRs", () => {
+  const e = editor();
+  e.api.setManaged([{ id: "managed:a", state: { dynamicShortUrl: "https://qr.volynx.world/a" } }]);
+  assert.equal(e.api.getWorkspaceProjects().length, 1);
+  e.values.set("volynx_session", JSON.stringify({ access_token: "other-token", user: { id: "other-user" } }));
+  assert.equal(e.api.getWorkspaceProjects().length, 0);
+  e.values.delete("volynx_session");
+  assert.equal(e.api.getWorkspaceProjects().length, 0);
+});
+test("late account QR responses never populate a different account", async () => {
+  const e = editor(); let release;
+  e.context.fetch = async url => url === "/config.json"
+    ? { ok: true, json: async () => ({ supabaseUrl: "https://fixture.invalid", supabaseAnonKey: "public" }) }
+    : new Promise(resolve => { release = () => resolve({ ok: true, json: async () => [{id:"a",slug:"a"}] }); });
+  const pending = e.api.refreshSavedWorkspace();
+  while (!release) await new Promise(resolve => setImmediate(resolve));
+  e.values.set("volynx_session", JSON.stringify({ access_token: "other-token", user: { id: "other-user" } }));
+  release(); await pending;
+  assert.equal(e.api.getWorkspaceProjects().length, 0);
 });
