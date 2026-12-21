@@ -27,7 +27,7 @@ const FRONTEND_ORIGIN = Deno.env.get("FRONTEND_ORIGIN") || "https://volynx.world
 
 function isProductionFrontend(): boolean {
   try {
-    return new URL(FRONTEND_ORIGIN).origin === "https://volynx.world";
+    return ["https://volynx.eduardovolken.com", "https://volynx.world"].includes(new URL(FRONTEND_ORIGIN).origin);
   } catch {
     return false;
   }

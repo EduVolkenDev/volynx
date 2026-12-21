@@ -8,6 +8,8 @@ The platform brings together products, browser-first tools, services, practical 
 - Repository: [github.com/EduVolkenDev/volynx](https://github.com/EduVolkenDev/volynx)
 - Local development: Astro + Express + Supabase + Stripe
 
+The repository also contains an optional, gated PayPal checkout for one-time VX token packs, with atomic fulfillment and Stripe payment reporting. See [the PayPal integration guide](docs/VOLYNX-PAYPAL-INTEGRATION.md) for configuration and validation requirements; the presence of this code does not confirm that live checkout is enabled.
+
 ## What lives in VOLYNX
 
 - **VOLYNX Core** — the unified entry point and platform surface.

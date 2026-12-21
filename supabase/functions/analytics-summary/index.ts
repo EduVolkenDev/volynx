@@ -3,6 +3,8 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const ALLOWED_ORIGINS = new Set([
   "https://volynx.world",
+  "https://daily.eduardovolken.com",
+  "https://cvitae.eduardovolken.com",
   "https://volynx.eduardovolken.com",
   "http://127.0.0.1:4321",
   "http://localhost:4321",

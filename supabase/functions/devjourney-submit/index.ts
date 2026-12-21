@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { validateGithubRevision, publishedPageCheck } from "../_shared/devjourney-evidence.mjs";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -41,13 +42,6 @@ function isSafePublicHost(hostname: string) {
   return true;
 }
 
-function githubRepo(url: URL) {
-  if (url.hostname.toLowerCase() !== "github.com") return null;
-  const parts = url.pathname.split("/").filter(Boolean);
-  if (parts.length < 2) return null;
-  return { owner: parts[0], repo: parts[1].replace(/\.git$/, "") };
-}
-
 async function fetchWithTimeout(url: string, init: RequestInit = {}, timeout = 7000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
@@ -73,51 +67,10 @@ async function validateLiveUrl(liveUrl: string): Promise<Check> {
   }
   try {
     const response = await fetchWithTimeout(liveUrl, { headers: { Accept: "text/html,application/xhtml+xml" } }, 8000);
-    const ok = response.status >= 200 && response.status < 400;
-    return { ok, label: "Published URL", detail: ok ? `Responded with HTTP ${response.status}.` : `Responded with HTTP ${response.status}.` };
+    return publishedPageCheck(response);
   } catch {
     return { ok: false, label: "Published URL", detail: "The URL could not be reached from the validator." };
   }
-}
-
-async function validateGithub(repoUrl: string): Promise<{ checks: Check[]; runUrl: string | null; commit: string | null }> {
-  const parsed = githubRepo(new URL(repoUrl));
-  if (!parsed) {
-    return {
-      checks: [
-        { ok: false, label: "Public GitHub repository", detail: "Use a public github.com repository so the automated checks can inspect it." },
-        { ok: false, label: "README.md" },
-        { ok: false, label: "GitHub Actions workflow" },
-        { ok: false, label: "Successful workflow run" },
-      ],
-      runUrl: null,
-      commit: null,
-    };
-  }
-
-  const base = `https://api.github.com/repos/${encodeURIComponent(parsed.owner)}/${encodeURIComponent(parsed.repo)}`;
-  const repoResult = await jsonFetch(base);
-  if (!repoResult.response.ok || !repoResult.data || repoResult.data.private) {
-    return { checks: [{ ok: false, label: "Public GitHub repository", detail: "Repository not found or not public." }], runUrl: null, commit: null };
-  }
-
-  const readmeResult = await jsonFetch(`${base}/readme`);
-  const workflowsResult = await jsonFetch(`${base}/contents/.github/workflows`);
-  const runsResult = await jsonFetch(`${base}/actions/runs?per_page=10`);
-  const workflows = Array.isArray(workflowsResult.data) ? workflowsResult.data : [];
-  const runs = Array.isArray(runsResult.data?.workflow_runs) ? runsResult.data.workflow_runs : [];
-  const successfulRun = runs.find((run: any) => run.conclusion === "success" && run.status === "completed");
-
-  return {
-    checks: [
-      { ok: true, label: "Public GitHub repository", detail: `${parsed.owner}/${parsed.repo}` },
-      { ok: readmeResult.response.ok, label: "README.md", detail: readmeResult.response.ok ? "README found." : "Add a README.md that explains the project." },
-      { ok: workflowsResult.response.ok && workflows.length > 0, label: "GitHub Actions workflow", detail: workflows.length ? `${workflows.length} workflow file(s) found.` : "Add a workflow under .github/workflows/." },
-      { ok: Boolean(successfulRun), label: "Successful workflow run", detail: successfulRun ? `Successful run: ${successfulRun.name || "workflow"}.` : "Run the workflow successfully before submitting." },
-    ],
-    runUrl: successfulRun?.html_url || null,
-    commit: successfulRun?.head_sha || repoResult.data.default_branch || null,
-  };
 }
 
 function allPassed(checks: Check[]) {
@@ -194,7 +147,7 @@ Deno.serve(async (req: Request) => {
     if (Object.prototype.hasOwnProperty.call(TIER_RANK, requestedTier) && TIER_RANK[requestedTier] > TIER_RANK[tier] && !profile?.is_admin) return json({ ok: false, error: "Your current Dev Journey tier does not include this track." }, 403);
 
     const liveCheck = await validateLiveUrl(liveUrl);
-    const github = await validateGithub(repoUrl);
+    const github = await validateGithubRevision(repoUrl, jsonFetch);
     const checks = [...github.checks, liveCheck];
     const status = allPassed(checks) ? "approved" : "needs_changes";
     const validation = {
@@ -202,7 +155,10 @@ Deno.serve(async (req: Request) => {
       run_url: github.runUrl,
       commit: github.commit,
       checked_at: new Date().toISOString(),
-      validator: "volynx-devjourney-v1",
+      validator: "volynx-devjourney-v2",
+      branch: github.branch,
+      evidence_scope: "repository_and_ci",
+      deployment_commit_verified: false,
     };
     const key = await sha256(`${user.id}:${repoUrl}:${liveUrl}`);
     const { data: existing } = await service.from("devjourney_submissions").select("id").eq("user_id", user.id).eq("repo_url", repoUrl).eq("live_url", liveUrl).order("updated_at", { ascending: false }).limit(1).maybeSingle();

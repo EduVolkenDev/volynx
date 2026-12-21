@@ -26,7 +26,7 @@ function isCanonicalFrontendOrigin(origin: string): boolean {
 
 function isProductionFrontend(): boolean {
   try {
-    return new URL(FRONTEND_ORIGIN).origin === "https://volynx.world";
+    return ["https://volynx.eduardovolken.com", "https://volynx.world"].includes(new URL(FRONTEND_ORIGIN).origin);
   } catch {
     return false;
   }
