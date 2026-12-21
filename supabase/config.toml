@@ -4,6 +4,12 @@
 # working directory name when running `supabase init`.
 project_id = "volynx"
 
+# Public certificate lookup is handled before auth; submit/status verify the
+# caller with auth.getUser inside the handler. Keep this flow reachable without
+# an edge-gateway JWT for the existing public verification page.
+[functions.devjourney-submit]
+verify_jwt = false
+
 [api]
 enabled = true
 # Port to use for the API URL.
