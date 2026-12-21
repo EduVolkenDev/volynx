@@ -173,10 +173,10 @@
       "export.button": "Exportar código QR final",
       "project.save": "Salvar projeto",
       "projects.kicker": "Projetos",
-      "projects.title": "Área de códigos QR salvos",
-      "projects.copy": "Os rascunhos ficam salvos neste navegador. Códigos QR dinâmicos permanecem disponíveis no gerenciador.",
+      "projects.title": "Meus QRs",
+      "projects.copy": "Reabra seus designs salvos e QRs gerenciados. Entre para recuperar os designs salvos na sua conta.",
       "dynamic.title": "Códigos QR dinâmicos e campanhas",
-      "dynamic.copy": "A VOLYNX oferece redirecionamentos dinâmicos. Métricas e campanhas permanecem vinculadas apenas a códigos QR dinâmicos reais.",
+      "dynamic.copy": "Atualize o destino de um QR dinâmico gerenciado depois da impressão e organize os projetos no seu gerenciador QR.",
       "dynamic.create_title": "Criar código QR dinâmico gerenciado",
       "dynamic.login_required": "Entre na sua conta para criar códigos QR dinâmicos que poderão ser editados posteriormente.",
       "dynamic.target": "Destino final",
@@ -195,7 +195,7 @@
       "dynamic.err_generic": "Não foi possível criar o código QR dinâmico. Tente novamente.",
       "dynamic.err_collision": "O endereço gerado já está em uso. Tente novamente.",
       "dynamic.item1": "Destino editável depois da impressão",
-      "dynamic.item2": "Métricas baseadas em dados reais",
+      "dynamic.item2": "Registros de QR dinâmicos gerenciados",
       "dynamic.item3": "Organização por campanha e cliente",
       "dynamic.manage": "Abrir gerenciador de códigos QR dinâmicos",
       "plans.kicker": "Planos QRGen",
@@ -564,6 +564,7 @@
     for (let attempt = 0; attempt < MAX_COLLISION_RETRIES; attempt += 1) {
       const res = await fetch(`${supabaseUrl}/rest/v1/qr_codes`, {
         method: "POST",
+        signal: AbortSignal.timeout(15000),
         headers: {
           apikey: supabaseAnonKey,
           Authorization: `Bearer ${session.access_token}`,
@@ -603,6 +604,7 @@
   }
 
   async function createDynamicQr() {
+    if ($("qgCreateDynamicBtn")?.disabled) return;
     const targetInput = $("qgDynamicTarget");
     const labelInput = $("qgDynamicLabel");
     const btn = $("qgCreateDynamicBtn");
@@ -627,6 +629,7 @@
       if (!created?.slug) return;
       const shortUrl = `${QR_HOST}/${created.slug}`;
       setDynamicShortUrl(shortUrl);
+      refreshSavedWorkspace();
       dynamicMessage(`${tq("dynamic.created", "Dynamic QR created:")} ${shortUrl}`, "ok");
       if (window.VxLab) {
         await window.VxLab.recordUsage?.("qr-gen", "dynamic", "completed", {
@@ -643,6 +646,9 @@
       if (labelInput) labelInput.value = "";
       renderPreview();
       refreshDynamicPanel();
+    } catch (error) {
+      console.warn("[qrgen] dynamic QR creation failed", error);
+      dynamicMessage(tq("dynamic.err_generic", "Could not create the dynamic QR. Try again."), "err");
     } finally {
       if (btn) {
         btn.disabled = false;
@@ -746,6 +752,7 @@
     renderPlans();
     syncAccountBar();
     refreshDynamicPanel();
+    refreshSavedWorkspace();
     setMessage(getLang() === "pt" ? "Sessão encerrada." : "Signed out.", "ok");
   }
 
@@ -1550,7 +1557,7 @@
     } catch (_) {}
     if (!projectId) return false;
 
-    const row = getProjects().find((item) => item?.id === projectId);
+    const row = getWorkspaceProjects().find((item) => item?.id === projectId);
     if (!row) {
       if (finalAttempt || !getAuthToken()) {
         clearRestoreParam("project");
@@ -1560,13 +1567,13 @@
     }
 
     clearRestoreParam("project");
-    activeProjectId = row.id;
+    activeProjectId = row.managed ? null : row.id;
     applyState(row.state);
     setMessage(tq("projects.loaded", "Project loaded."), "ok");
     return true;
   }
 
-  function saveProject() {
+  async function saveProject() {
     const state = getState();
     const rows = getProjects();
     if (currentPlan === "free" && !rows.some((row) => row.id === activeProjectId) && rows.length >= SAVE_LIMIT_FREE) {
@@ -1603,7 +1610,11 @@
       return;
     }
     const savedProject = rows.find((item) => item.id === activeProjectId);
-    if (savedProject && window.VxLab?.syncArtifact) VxLab.syncArtifact("qr-project", savedProject);
+    renderProjects();
+    let synced = false;
+    if (savedProject && window.VxLab?.syncArtifact) {
+      try { synced = await VxLab.syncArtifact("qr-project", savedProject); } catch (_) {}
+    }
     if (savedProject) {
       window.VxContinuity?.record?.({
         surface: "qrgen",
@@ -1630,7 +1641,10 @@
         dots: state.dotsType,
       });
     }
-    setMessage("Draft saved in this browser. Managed dynamic QRs stay in your QR manager.", "ok");
+    const savedMessage = synced
+      ? (getLang() === "pt" ? "QR salvo na sua conta e neste navegador." : "QR saved to your account and this browser.")
+      : (getLang() === "pt" ? "QR salvo neste navegador. Entre e salve novamente para confirmar a cópia na sua conta." : "QR saved in this browser. Sign in and save again to confirm the account copy.");
+    setMessage(savedMessage, synced ? "ok" : "warn", false);
     window.VxLab?.notifySuccess?.({
       kind: "save",
       tool: "qr-gen",
@@ -1678,17 +1692,89 @@
     if (el) el.checked = true;
   }
 
+  let managedProjects = [];
+  let managedSessionKey = "";
+  let projectsRequest = 0;
+
+  function savedSessionKey(session) {
+    return session ? JSON.stringify([session.user.id, session.access_token]) : "";
+  }
+
+  function getWorkspaceProjects() {
+    const drafts = getProjects();
+    const savedLinks = new Set(drafts.map((row) => row.state?.dynamicShortUrl).filter(Boolean));
+    const accountRows = managedSessionKey === savedSessionKey(getSession()) ? managedProjects : [];
+    return [...drafts, ...accountRows.filter((row) => !savedLinks.has(row.state.dynamicShortUrl))];
+  }
+
+  async function refreshSavedWorkspace() {
+    const request = ++projectsRequest;
+    const status = $("qgProjectsStatus");
+    if (status) status.textContent = getLang() === "pt" ? "Carregando QRs da conta..." : "Loading account QRs...";
+    try {
+      const session = await ensureSession();
+      if (request !== projectsRequest) return;
+      managedProjects = [];
+      managedSessionKey = savedSessionKey(session);
+      if (!session) {
+        if (status) status.textContent = getLang() === "pt"
+          ? "Entre para acessar os QRs salvos na sua conta."
+          : "Sign in to access QRs saved to your account.";
+        renderProjects();
+        return;
+      }
+      const cfg = await loadConfig();
+      const base = String(cfg.supabaseUrl || cfg.supabase_url || "").replace(/\/$/, "");
+      const key = cfg.supabaseAnonKey || cfg.anonKey;
+      if (!base || !key) throw new Error("QR account configuration unavailable");
+      const response = await fetch(`${base}/rest/v1/qr_codes?owner_id=eq.${encodeURIComponent(session.user.id)}&select=id,slug,label,target_url,status,created_at,updated_at&order=updated_at.desc`, {
+        headers: { apikey: key, Authorization: `Bearer ${session.access_token}` },
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!response.ok) throw new Error("Saved QRs unavailable");
+      const rows = await response.json();
+      if (request !== projectsRequest || managedSessionKey !== savedSessionKey(getSession())) return;
+      if (!Array.isArray(rows) || rows.some((row) => !row || typeof row.id !== "string" || typeof row.slug !== "string")) throw new Error("Invalid saved QR response");
+      managedProjects = rows.map((row) => ({
+        id: `managed:${row.id}`,
+        managed: true,
+        name: row.label || row.slug,
+        updated_at: row.updated_at || row.created_at,
+        status: row.status,
+        state: {
+          projectName: row.label || row.slug,
+          mode: "dynamic",
+          dynamicTarget: row.target_url,
+          dynamicLabel: row.label || "",
+          dynamicShortUrl: `${QR_HOST}/${row.slug}`,
+        },
+      }));
+      await window.VxLab?.syncCloud?.();
+      if (request !== projectsRequest || managedSessionKey !== savedSessionKey(getSession())) return;
+      if (status) status.textContent = "";
+      renderProjects();
+      restoreProjectFromUrl(true);
+    } catch (error) {
+      if (request !== projectsRequest) return;
+      console.warn("[qrgen] saved workspace unavailable", error);
+      if (status) status.textContent = getLang() === "pt"
+        ? "Não foi possível carregar os QRs da conta. Recarregue para tentar novamente."
+        : "Account QRs could not be loaded. Reload to try again.";
+      renderProjects();
+    }
+  }
+
   function renderProjects() {
     const wrap = $("qgProjects");
     if (!wrap) return;
-    const rows = getProjects();
+    const rows = getWorkspaceProjects();
     if (!rows.length) {
       wrap.innerHTML = `<div class="qrgen-empty">${escapeHtml(tq("projects.empty", "No saved QR projects yet. Save this design to create your first local draft."))}</div>`;
       return;
     }
     wrap.innerHTML = rows.map((row) => {
       const summary = row.state?.mode === "dynamic"
-        ? tq("projects.dynamic_preview", "Dynamic preview")
+        ? row.state.dynamicShortUrl || tq("projects.dynamic_preview", "Dynamic QR")
         : (row.state?.content || DEFAULT_DATA);
       const date = row.updated_at ? new Date(row.updated_at).toLocaleDateString(getLang() === "pt" ? "pt-BR" : "en-GB") : "";
       const openLabel = tq("projects.open", "Open");
@@ -1707,9 +1793,9 @@
             <button type="button" class="qrgen-project-action" data-action="duplicate" aria-label="${escapeHtml(cloneLabel)}">
               <span>${escapeHtml(cloneLabel)}</span>
             </button>
-            <button type="button" class="qrgen-project-action is-danger" data-action="delete" aria-label="${escapeHtml(deleteLabel)}">
+            ${row.managed ? `<a class="qrgen-project-action" href="${isAdminBypass ? ADMIN_QR_MANAGER_PATH : USER_QR_MANAGER_PATH}">${escapeHtml(getLang() === "pt" ? "Gerenciar" : "Manage")}</a>` : `<button type="button" class="qrgen-project-action is-danger" data-action="delete" aria-label="${escapeHtml(deleteLabel)}">
               <span>${escapeHtml(deleteLabel)}</span>
-            </button>
+            </button>` }
           </div>
         </article>
       `;
@@ -1722,13 +1808,13 @@
     const card = event.target.closest("[data-id]");
     const id = card?.dataset.id;
     if (!id) return;
-    const rows = getProjects();
+    const rows = getWorkspaceProjects();
     const row = rows.find((item) => item.id === id);
     if (!row) return;
     const action = btn.dataset.action;
 
     if (action === "load") {
-      activeProjectId = id;
+      activeProjectId = row.managed ? null : id;
       applyState(row.state);
       window.VxContinuity?.record?.({
         surface: "qrgen",
@@ -1740,17 +1826,18 @@
         status: "draft",
         metadata: { mode: row.state?.mode || "static" }
       });
+      $("qgEditor")?.scrollIntoView({ behavior: "smooth", block: "start" });
       setMessage(tq("projects.loaded", "Project loaded."), "ok");
     }
 
     if (action === "duplicate") {
       activeProjectId = null;
-      applyState({ ...row.state, projectName: `${row.name || "QR project"} copy` });
+      applyState({ ...row.state, dynamicShortUrl: "", projectName: `${row.name || "QR project"} copy` });
       setMessage(tq("projects.duplicated", "Project duplicated into the editor. Save it as a new draft."), "ok");
     }
 
     if (action === "delete") {
-      if (!saveProjects(rows.filter((item) => item.id !== id))) return;
+      if (!saveProjects(getProjects().filter((item) => item.id !== id))) return;
       if (window.VxLab?.deleteArtifact) VxLab.deleteArtifact("qr-project", id);
       if (activeProjectId === id) activeProjectId = null;
       renderProjects();
@@ -1965,6 +2052,7 @@
     restoreProjectFromUrl();
     renderPreview();
     refreshRemoteEntitlement();
+    refreshSavedWorkspace();
   }
 
   if (document.readyState === "loading") {

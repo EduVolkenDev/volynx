@@ -59,7 +59,7 @@ const qrgenProCheckoutHref = checkoutHref("builder_pro", { next: ROUTES.qrgen })
         <a href={ROUTES.login} class="qrgen-accountbar__button" data-qg-auth="out" data-analytics-event="qrgen_login" data-qg-i18n="account.login">Login</a>
         <a href={ROUTES.signup} class="qrgen-accountbar__button is-primary" data-qg-auth="out" data-analytics-event="qrgen_signup" data-qg-i18n="account.signup">Create account</a>
         <a href={ROUTES.profile} class="qrgen-accountbar__button is-primary" data-qg-auth="in" data-qg-role-link="profile" data-qg-i18n="account.profile" hidden>Profile</a>
-        <a href={ROUTES.profileQrCodes} class="qrgen-accountbar__button" data-qg-auth="in" data-qg-role-link="codes" data-qg-i18n="account.codes" hidden>My QRs</a>
+        <a href="#qgSavedWorkspace" class="qrgen-accountbar__button" data-qg-auth="in" data-qg-i18n="account.codes" hidden>My QRs</a>
         <button type="button" id="qgLogoutBtn" class="qrgen-accountbar__button" data-qg-auth="in" data-qg-i18n="account.logout" hidden>Sign out</button>
       </div>
     </div>
@@ -82,6 +82,33 @@ const qrgenProCheckoutHref = checkoutHref("builder_pro", { next: ROUTES.qrgen })
         <a href={qrgenProCheckoutHref} class="qrgen-link-button vx-checkout-btn" data-lookup="builder_pro" data-label="Upgrade to Pro" data-analytics-event="qrgen_upgrade_pro" data-qg-i18n="plan.cta">Upgrade to Pro</a>
       </aside>
     </section>
+
+    <section id="qgSavedWorkspace" class="qrgen-dashboard" aria-label="QRGen project dashboard">
+      <article class="qrgen-panel">
+        <div class="qrgen-panel__head">
+          <span class="qrgen-panel__eyebrow" data-qg-i18n="projects.kicker">Projects</span>
+          <h2 data-qg-i18n="projects.title">My QRs</h2>
+          <p data-qg-i18n="projects.copy">Reopen your saved designs and managed QRs. Sign in to restore designs saved to your account.</p>
+        </div>
+        <p id="qgProjectsStatus" class="qrgen-message" role="status"></p>
+        <div class="qrgen-projects" id="qgProjects"></div>
+      </article>
+
+      <article class="qrgen-panel qrgen-dynamic">
+        <div class="qrgen-panel__head">
+          <span class="qrgen-panel__eyebrow">Studio</span>
+          <h2 data-qg-i18n="dynamic.title">Dynamic QR Codes and campaigns</h2>
+          <p data-qg-i18n="dynamic.copy">Update the destination of a managed dynamic QR after printing and keep its projects together in your QR manager.</p>
+        </div>
+        <div class="qrgen-roadmap">
+          <span data-qg-i18n="dynamic.item1">Editable destination after print</span>
+          <span data-qg-i18n="dynamic.item2">Managed dynamic QR records</span>
+          <span data-qg-i18n="dynamic.item3">Campaign and client organization</span>
+        </div>
+        <a href={ROUTES.profileQrCodes} class="qrgen-link-button" data-qg-role-link="dynamic-manager" data-qg-i18n="dynamic.manage">Open dynamic QR manager</a>
+      </article>
+    </section>
+
 
     <section class="qrgen-workbench" aria-label="QRGen editor">
       <form class="qrgen-panel qrgen-config" id="qgEditor" autocomplete="off">
@@ -331,31 +358,6 @@ const qrgenProCheckoutHref = checkoutHref("builder_pro", { next: ROUTES.qrgen })
       </section>
     </section>
 
-    <section class="qrgen-dashboard" aria-label="QRGen project dashboard">
-      <article class="qrgen-panel">
-        <div class="qrgen-panel__head">
-          <span class="qrgen-panel__eyebrow" data-qg-i18n="projects.kicker">Projects</span>
-          <h2 data-qg-i18n="projects.title">Saved QR workspace</h2>
-          <p data-qg-i18n="projects.copy">Drafts are saved in this browser. Managed dynamic QRs live in your QR manager.</p>
-        </div>
-        <div class="qrgen-projects" id="qgProjects"></div>
-      </article>
-
-      <article class="qrgen-panel qrgen-dynamic">
-        <div class="qrgen-panel__head">
-          <span class="qrgen-panel__eyebrow">Studio</span>
-          <h2 data-qg-i18n="dynamic.title">Dynamic QR Codes and campaigns</h2>
-          <p data-qg-i18n="dynamic.copy">Dynamic redirects already have a VOLYNX path. Analytics and campaigns should stay tied to dynamic QR records only.</p>
-        </div>
-        <div class="qrgen-roadmap">
-          <span data-qg-i18n="dynamic.item1">Editable destination after print</span>
-          <span data-qg-i18n="dynamic.item2">Scan analytics without fake data</span>
-          <span data-qg-i18n="dynamic.item3">Campaign and client organization</span>
-        </div>
-        <a href={ROUTES.profileQrCodes} class="qrgen-link-button" data-qg-role-link="dynamic-manager" data-qg-i18n="dynamic.manage">Open dynamic QR manager</a>
-      </article>
-    </section>
-
     <section class="qrgen-plans" aria-label="QRGen plans">
       <div class="qrgen-section-head">
         <span class="qrgen-kicker" data-qg-i18n="plans.kicker">QRGen plans</span>
@@ -381,8 +383,8 @@ const qrgenProCheckoutHref = checkoutHref("builder_pro", { next: ROUTES.qrgen })
   <script is:inline src="/scripts/vx-lab-workspace.js?v=20260621-modal-system"></script>
   <script is:inline src="/js/vx-lab-runtime.js"></script>
   <script is:inline set:html={`window.VOLYNX_QRGEN_PLANS = ${JSON.stringify(qrgenPlanPayload)};`}></script>
-  <script is:inline src="/scripts/kit-checkout.js?v=20260906-release" defer></script>
-  <script is:inline src="/scripts/qrgen-editor.js?v=20261127-export-layout"></script>
+  <script is:inline src="/scripts/kit-checkout.js?v=20261103-commercial" defer></script>
+  <script is:inline src="/scripts/qrgen-editor.js?v=20261127-saved-workspace"></script>
 </FlagshipLayout>
 
 <style>
