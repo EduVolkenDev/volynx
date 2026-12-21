@@ -4,7 +4,13 @@ import FlagshipHeader from "../../components/FlagshipHeader.astro";
 import FlagshipFooter from "../../components/FlagshipFooter.astro";
 import { ROUTES } from "../../data/routes";
 
-const landingBriefHref = `${ROUTES.contact}?product=services&intent=landing-express#contactForm`;
+const landingBriefHref = "#quote";
+const contactFallbackHref = `${ROUTES.contact}?product=services&intent=landing-express#contactForm`;
+const portfolio = [
+  { name: "Pratti Beautê", cover: "/assets/portfolio-showcase/pratti-cover.webp", href: "https://eduardovolken.com/work/pratti-beaute/", labelEn: "Beauty & services", labelPt: "Beleza e serviços", en: "An editorial brand presence with clear paths for services, bookings and education.", pt: "Uma presença de marca editorial com caminhos claros para serviços, agendamentos e educação." },
+  { name: "Palavras do Universo", cover: "/assets/portfolio-showcase/pdu-cover.webp", href: "https://eduardovolken.com/work/palavras-do-universo/", labelEn: "Digital product", labelPt: "Produto digital", en: "A distinctive visual identity and a guided experience designed around personal discovery.", pt: "Uma identidade visual marcante e uma experiência guiada de descoberta pessoal." },
+  { name: "VOLYNX", cover: "/assets/portfolio-showcase/volynx-cover.webp", href: "https://eduardovolken.com/work/volynx/", labelEn: "Digital ecosystem", labelPt: "Ecossistema digital", en: "A connected platform that brings products, tools and commercial journeys together.", pt: "Uma plataforma integrada que reúne produtos, ferramentas e jornadas comerciais." },
+] as const;
 ---
 
 <FlagshipLayout title="Landing Express — VOLYNX" description="A premium, conversion-focused landing page for your business. From £300, with typical delivery in 48–72 hours." ogImage="/assets/landing-express/responsive-build.webp" pageClass="page-landing-express">
@@ -58,6 +64,30 @@ const landingBriefHref = `${ROUTES.contact}?product=services&intent=landing-expr
       </div>
     </section>
 
+    <section class="page-section lx-work-section" id="work">
+      <div class="shell section-head">
+        <span class="eyebrow"><span class="i18n-en">Selected work</span><span class="i18n-pt">Projetos selecionados</span></span>
+        <h2><span class="i18n-en">Different businesses. One standard of craft.</span><span class="i18n-pt">Negócios diferentes. Um padrão de qualidade.</span></h2>
+        <p><span class="i18n-en">Explore real VOLYNX projects across different scopes and industries. See the design thinking that informs Landing Express.</span><span class="i18n-pt">Explore projetos reais da VOLYNX em diferentes escopos e setores. Conheça a qualidade de design por trás da Landing Express.</span></p>
+      </div>
+      <div class="shell lx-work-grid">
+        {portfolio.map((project) => (
+          <article class="panel lx-work-card">
+            <a class="lx-work-image" href={project.href} target="_blank" rel="noopener noreferrer" aria-label={project.name} data-analytics-event="landing_express_portfolio">
+              <img src={project.cover} alt={project.name} loading="lazy" decoding="async" />
+            </a>
+            <div class="lx-work-copy">
+              <span class="eyebrow"><span class="i18n-en">{project.labelEn}</span><span class="i18n-pt">{project.labelPt}</span></span>
+              <h3>{project.name}</h3>
+              <p><span class="i18n-en">{project.en}</span><span class="i18n-pt">{project.pt}</span></p>
+              <a href={project.href} target="_blank" rel="noopener noreferrer" class="lx-work-link" data-analytics-event="landing_express_portfolio"><span class="i18n-en">Explore project ↗</span><span class="i18n-pt">Conhecer projeto ↗</span></a>
+            </div>
+          </article>
+        ))}
+      </div>
+      <div class="shell lx-work-note"><span class="i18n-en">Portfolio examples from different project scopes.</span><span class="i18n-pt">Exemplos de portfólio de projetos com diferentes escopos.</span></div>
+    </section>
+
     <section class="page-section lx-fit-section">
       <div class="shell grid-2 lx-fit-grid">
         <div class="panel panel--pro lx-fit-card">
@@ -102,13 +132,43 @@ const landingBriefHref = `${ROUTES.contact}?product=services&intent=landing-expr
       </div>
     </section>
 
-    <section class="page-section page-section--last">
-      <div class="shell lx-final-cta panel panel--pro">
-        <img class="lx-final-cta-icon" src="/assets/landing-express/landing-express-icon2.webp" alt="" width="2132" height="2132" loading="lazy" decoding="async" />
-        <span class="eyebrow"><span class="i18n-en">Your offer deserves a clear first impression</span><span class="i18n-pt">Sua oferta merece uma primeira impressão clara</span></span>
-        <h2><span class="i18n-en">Ready to launch your next offer?</span><span class="i18n-pt">Pronto para lançar sua próxima oferta?</span></h2>
-        <p><span class="i18n-en">Tell us what you want to achieve. We’ll confirm the scope, timeline and price before we begin.</span><span class="i18n-pt">Conte o que você quer alcançar. Confirmaremos escopo, prazo e preço antes de começar.</span></p>
-        <a class="button button--gold" href={landingBriefHref}><span class="i18n-en">Start Landing Express →</span><span class="i18n-pt">Começar Landing Express →</span></a>
+    <section class="page-section page-section--last" id="quote" aria-labelledby="lx-quote-title">
+      <div class="shell lx-quote-panel panel">
+        <div class="lx-quote-intro">
+          <span class="eyebrow"><span class="i18n-en">Get a tailored quote</span><span class="i18n-pt">Solicite um orçamento</span></span>
+          <h2 id="lx-quote-title"><span class="i18n-en">Let’s bring your offer to life.</span><span class="i18n-pt">Vamos dar vida à sua oferta.</span></h2>
+          <p><span class="i18n-en">Tell us a little about your business and the result you want. We’ll confirm the scope, timeframe and price before any work begins.</span><span class="i18n-pt">Conte um pouco sobre seu negócio e o resultado que deseja. Confirmaremos escopo, prazo e preço antes de iniciar qualquer trabalho.</span></p>
+          <div class="lx-quote-facts">
+            <div><strong>£300+</strong><span class="i18n-en">Starting price</span><span class="i18n-pt">Preço inicial</span></div>
+            <div><strong>48–72h</strong><span class="i18n-en">Typical production timeline</span><span class="i18n-pt">Prazo típico de produção</span></div>
+          </div>
+          <p class="lx-quote-next"><span class="i18n-en">No payment required to enquire. We usually review briefs within 24–48 hours on business days.</span><span class="i18n-pt">Nenhum pagamento para solicitar orçamento. Normalmente analisamos briefings em 24–48 horas em dias úteis.</span></p>
+          <img class="lx-quote-icon" src="/assets/landing-express/landing-express-icon2.webp" alt="" width="2132" height="2132" loading="lazy" decoding="async" />
+        </div>
+        <div class="lx-quote-form-wrap">
+          <form id="lx-brief-form" class="lx-brief-form" method="post" action={contactFallbackHref}>
+            <div class="lx-honeypot" aria-hidden="true"><label for="lx-website">Website</label><input id="lx-website" name="website" tabindex="-1" autocomplete="off" /></div>
+            <div class="lx-form-row">
+              <label for="lx-name"><span class="i18n-en">Your name</span><span class="i18n-pt">Seu nome</span><input id="lx-name" name="name" required maxlength="160" autocomplete="name" /></label>
+              <label for="lx-email"><span class="i18n-en">Email</span><span class="i18n-pt">E-mail</span><input id="lx-email" name="email" type="email" required maxlength="220" autocomplete="email" /></label>
+            </div>
+            <div class="lx-form-row">
+              <label for="lx-market"><span class="i18n-en">Your market</span><span class="i18n-pt">Seu mercado</span><select id="lx-market" name="market" required><option value="">—</option><option value="United Kingdom">United Kingdom / Reino Unido</option><option value="Brazil">Brazil / Brasil</option><option value="Other">Other / Outro</option></select></label>
+              <label for="lx-goal"><span class="i18n-en">Main goal</span><span class="i18n-pt">Objetivo principal</span><select id="lx-goal" name="goal" required><option value="">—</option><option value="Enquiries">Enquiries / Contatos</option><option value="Bookings">Bookings / Agendamentos</option><option value="Sales">Sales / Vendas</option><option value="Launch">Launch / Lançamento</option><option value="Other">Other / Outro</option></select></label>
+            </div>
+            <label for="lx-business"><span class="i18n-en">Business or website name</span><span class="i18n-pt">Nome do negócio ou site</span><input id="lx-business" name="business" maxlength="250" /></label>
+            <label for="lx-brief"><span class="i18n-en">What do you want to launch?</span><span class="i18n-pt">O que você deseja lançar?</span><textarea id="lx-brief" name="brief" rows="5" required minlength="10" maxlength="4000"></textarea></label>
+            <button type="submit" id="lx-submit" class="button button--gold" disabled><span class="i18n-en">Request my quote →</span><span class="i18n-pt">Solicitar meu orçamento →</span></button>
+            <p class="lx-form-privacy"><span class="i18n-en">We use your details only to respond to your enquiry.</span><span class="i18n-pt">Usamos seus dados apenas para responder à sua solicitação.</span> <a href={ROUTES.privacy}><span class="i18n-en">Privacy policy</span><span class="i18n-pt">Política de privacidade</span></a></p>
+            <div id="lx-form-status" class="lx-form-status" role="status" aria-live="polite" hidden>
+              <div data-state="sending" hidden><span class="i18n-en">Sending your brief…</span><span class="i18n-pt">Enviando seu briefing…</span></div>
+              <div data-state="success" hidden><span class="i18n-en">Thank you! Your brief has been received. We’ll review it and get back to you within 24–48 hours on business days.</span><span class="i18n-pt">Obrigado! Recebemos seu briefing. Vamos analisá-lo e retornar em até 24–48 horas em dias úteis.</span></div>
+              <div data-state="error" hidden><span class="i18n-en">We couldn’t send your brief. Your details are still here — retry or</span><span class="i18n-pt">Não conseguimos enviar seu briefing. Seus dados continuam aqui — tente novamente ou</span> <a id="lx-email-fallback" href={ROUTES.email}><span class="i18n-en">send by email</span><span class="i18n-pt">envie por e-mail</span></a>.</div>
+            </div>
+            <noscript><p><a href={contactFallbackHref}>Open the contact form / Abrir formulário de contato</a></p></noscript>
+          </form>
+          <a class="lx-contact-alt" href={contactFallbackHref}><span class="i18n-en">Prefer the general contact form?</span><span class="i18n-pt">Prefere o formulário geral de contato?</span></a>
+        </div>
       </div>
     </section>
   </main>
@@ -227,23 +287,145 @@ const landingBriefHref = `${ROUTES.contact}?product=services&intent=landing-expr
     .lx-feature-card h3 { margin-top: 8px; }
     .lx-process-icon { width: min(100%, 180px); }
   }
+  #quote, #work { scroll-margin-top: 95px; }
+  .lx-work-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(16px, 2vw, 28px); }
+  .lx-work-card { padding: 0; overflow: hidden; min-width: 0; display: flex; flex-direction: column; background: linear-gradient(145deg, #1b202a, #0b111b); border-color: rgba(223,204,160,.2); }
+  .lx-work-image { display: block; aspect-ratio: 16 / 10; overflow: hidden; background: #141821; }
+  .lx-work-image img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
+  .lx-work-copy { display: flex; flex-direction: column; flex: 1; gap: 10px; padding: clamp(18px, 2.4vw, 28px); }
+  .lx-work-copy h3 { font-size: clamp(1.2rem, 1.9vw, 1.62rem); line-height: 1.25; margin: 0; }
+  .lx-work-copy p { margin: 0 0 8px; color: var(--muted); line-height: 1.65; font-size: .94rem; }
+  .lx-work-link { color: #f6e1a6; font-weight: 650; margin-top: auto; width: fit-content; }
+  .lx-work-note { font-size: .82rem; color: var(--muted); margin-top: 16px; }
+  .lx-quote-panel { display: grid; grid-template-columns: minmax(0,.78fr) minmax(0,1.22fr); align-items: start; gap: clamp(28px, 5vw, 72px); padding: clamp(24px, 5vw, 62px); background: radial-gradient(ellipse at 0 0, rgba(231,208,151,.10), transparent 56%), linear-gradient(135deg, #181d26, #0c111b); border-color: rgba(231,208,151,.30); }
+  .lx-quote-intro h2 { margin: 16px 0; font-size: clamp(2rem, 4vw, 3.55rem); letter-spacing: -.04em; line-height: 1.1; }
+  .lx-quote-intro > p { color: var(--muted); line-height: 1.65; margin: 0 0 22px; }
+  .lx-quote-facts { display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0 0 20px; }
+  .lx-quote-facts div { display: flex; flex-direction: column; gap: 5px; padding: 14px; border: 1px solid rgba(231,208,151,.24); border-radius: 14px; }
+  .lx-quote-facts strong { color: #f6e1a6; font-size: 1.35rem; }
+  .lx-quote-facts span { color: var(--muted); font-size: .78rem; }
+  .lx-quote-next { font-size: .9rem; }
+  .lx-quote-icon { width: min(100%, 260px); height: auto; display: block; margin: 0 auto; }
+  .lx-brief-form { display: grid; gap: 16px; }
+  .lx-form-row { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
+  .lx-brief-form label { display: grid; min-width: 0; gap: 8px; font-size: .89rem; color: #ece9e4; font-weight: 600; }
+  .lx-brief-form input, .lx-brief-form select, .lx-brief-form textarea { width: 100%; min-width: 0; min-height: 48px; padding: 12px; border: 1px solid rgba(255,255,255,.18); background: #0b111b; color: #f2f4f8; font: inherit; font-weight: 400; border-radius: 10px; }
+  .lx-brief-form textarea { min-height: 130px; resize: vertical; }
+  .lx-brief-form input:focus-visible, .lx-brief-form select:focus-visible, .lx-brief-form textarea:focus-visible { outline: 2px solid #f6e1a6; outline-offset: 2px; }
+  .lx-brief-form button { width: 100%; cursor: pointer; font: inherit; }
+  .lx-brief-form button[disabled] { opacity: .55; cursor: default; }
+  .lx-form-privacy, .lx-contact-alt { color: var(--muted); font-size: .82rem; line-height: 1.5; margin: 0; }
+  .lx-form-privacy a, .lx-contact-alt, .lx-form-status a { color: #f6e1a6; text-decoration: underline; text-underline-offset: 3px; }
+  .lx-contact-alt { display: block; margin-top: 18px; }
+  .lx-honeypot { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+  .lx-form-status { border: 1px solid rgba(231,208,151,.3); background: rgba(231,208,151,.07); padding: 14px; border-radius: 12px; line-height: 1.55; }
+  .lx-form-status.is-error { border-color: #b46f6f; background: rgba(180,111,111,.12); }
+  .lx-form-status.is-success { border-color: #67b69a; background: rgba(103,182,154,.10); }
+  .lx-form-status [hidden], .lx-form-status[hidden] { display: none !important; }
+  @media (max-width: 900px) { .lx-quote-panel { grid-template-columns: 1fr; } .lx-quote-icon { display: none; } .lx-work-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+  @media (max-width: 600px) { .lx-form-row, .lx-work-grid { grid-template-columns: 1fr; } .lx-quote-panel { padding: 22px; } }
 </style>
 
 <script is:inline>
-  // Preserve campaign attribution on the existing brief flow; no new tracking cookies.
   (function () {
     var source = new URLSearchParams(window.location.search);
     var campaignKeys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'utm_id'];
-    document.querySelectorAll('a[href*="intent=landing-express"]').forEach(function (link) {
-      var placement = link.closest(".lx-hero-copy") ? "hero" : link.closest(".lx-price-card") ? "price" : link.closest(".lx-final-cta") ? "final" : "header";
+    var campaign = new URLSearchParams();
+    campaignKeys.forEach(function (key) {
+      var value = source.get(key);
+      if (value) campaign.set(key, value.slice(0, 100));
+    });
+    document.querySelectorAll('a[href="#quote"]').forEach(function (link) {
+      var placement = link.closest(".lx-hero-copy") ? "hero" : link.closest(".lx-price-card") ? "price" : "header";
       link.dataset.analyticsEvent = "landing_express_" + placement;
+    });
+    document.querySelectorAll('a[href*="intent=landing-express"]').forEach(function (link) {
       var target = new URL(link.href, window.location.origin);
       if (target.origin !== window.location.origin) return;
-      campaignKeys.forEach(function (key) {
-        var value = source.get(key);
-        if (value) target.searchParams.set(key, value.slice(0, 250));
-      });
+      campaign.forEach(function (value, key) { target.searchParams.set(key, value); });
       link.href = target.pathname + target.search + target.hash;
+    });
+
+    var form = document.getElementById("lx-brief-form");
+    if (!form) return;
+    var button = document.getElementById("lx-submit");
+    var status = document.getElementById("lx-form-status");
+    var fallback = document.getElementById("lx-email-fallback");
+    function show(state) {
+      status.hidden = false;
+      status.classList.toggle("is-error", state === "error");
+      status.classList.toggle("is-success", state === "success");
+      Array.prototype.forEach.call(status.querySelectorAll("[data-state]"), function (item) { item.hidden = item.dataset.state !== state; });
+    }
+    button.disabled = false;
+    form.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      if (button.disabled || !form.reportValidity()) return;
+      var fields = new FormData(form);
+      var name = String(fields.get("name") || "").trim();
+      var email = String(fields.get("email") || "").trim();
+      var brief = String(fields.get("brief") || "").trim();
+      if (!name || brief.length < 10) {
+        var invalid = form.querySelector(!name ? "#lx-name" : "#lx-brief");
+        var pt = document.documentElement.lang.indexOf("pt") === 0;
+        invalid.setCustomValidity(!name ? (pt ? "Informe seu nome." : "Please enter your name.") : (pt ? "Conte um pouco mais sobre sua oferta." : "Please tell us a little more about your offer."));
+        invalid.reportValidity();
+        invalid.addEventListener("input", function () { invalid.setCustomValidity(""); }, { once: true });
+        return;
+      }
+      var market = String(fields.get("market") || "");
+      var goal = String(fields.get("goal") || "");
+      var business = String(fields.get("business") || "").trim();
+      var data = {
+        name: name,
+        email: email,
+        project_type: "landing-express",
+        budget: "",
+        timeline: "48-72h",
+        brief: "Market: " + market + "\nGoal: " + goal + "\nBusiness / website: " + business + "\n\nBrief: " + brief,
+        website: String(fields.get("website") || ""),
+        source_path: (window.location.pathname + (campaign.toString() ? "?" + campaign.toString() : "")).slice(0, 500),
+        referrer: document.referrer || "",
+        locale: document.documentElement.lang || "en"
+      };
+      button.disabled = true;
+      show("sending");
+      var timer;
+      try {
+        var controller = new AbortController();
+        timer = setTimeout(function () { controller.abort(); }, 10000);
+        var configResponse = await fetch("/config.json", { cache: "no-store", signal: controller.signal });
+        if (!configResponse.ok) throw new Error("config");
+        var cfg = await configResponse.json();
+        var apiBase = String(cfg.functionsUrl || cfg.apiBaseUrl || "").replace(/\/$/, "");
+        if (!apiBase) throw new Error("no-api");
+        var response = await fetch(apiBase + "/contact-form", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data),
+          signal: controller.signal
+        });
+        var result = await response.json();
+        if (!response.ok || result.ok !== true) throw new Error("not-received");
+        show("success");
+        form.reset();
+        // Preserve the site's existing consent-aware analytics pattern; do not expose lead details.
+        var analyticsDetail = { event: "lead_submitted", detail: { label: "landing-express" } };
+        try {
+          if (window.VxAnalytics && typeof window.VxAnalytics.track === "function") {
+            window.VxAnalytics.track(analyticsDetail.event, analyticsDetail.detail);
+          } else {
+            window.__volynxAnalyticsQueue = window.__volynxAnalyticsQueue || [];
+            window.__volynxAnalyticsQueue.push(analyticsDetail);
+          }
+        } catch (_) {}
+      } catch (err) {
+        fallback.href = "mailto:hello@volynx.world?subject=" + encodeURIComponent("Landing Express enquiry") + "&body=" + encodeURIComponent("Name: " + name + "\nEmail: " + email + "\n" + data.brief);
+        show("error");
+        button.disabled = false;
+      } finally {
+        clearTimeout(timer);
+      }
     });
   })();
 </script>
