@@ -43,7 +43,9 @@ serve(async (req: Request) => {
     if (!supabaseUrl || !serviceKey) return json({ ok: false, error: "Contact backend is not configured." }, 500);
 
     const supabase = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
+    const submissionId = crypto.randomUUID();
     const payload = {
+      id: submissionId,
       name,
       email,
       project_type: clean(body.project_type, 120),
@@ -60,6 +62,7 @@ serve(async (req: Request) => {
       metadata: {
         referrer: clean(body.referrer, 500),
         submitted_at: new Date().toISOString(),
+        notification: { status: "pending" },
       },
     };
 
@@ -69,19 +72,59 @@ serve(async (req: Request) => {
       return json({ ok: false, error: "Could not save your brief. Please email hello@volynx.world." }, 500);
     }
 
+    // The database is the source of truth. Never make a successfully saved brief
+    // look unsuccessful just because the notification provider failed.
     const resendKey = Deno.env.get("RESEND_API_KEY") || "";
+    let notification: Record<string, unknown> = {
+      status: "not_configured",
+      attempted_at: new Date().toISOString(),
+    };
     if (resendKey) {
-      fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          from: Deno.env.get("CONTACT_FROM_EMAIL") || "VOLYNX <hello@volynx.world>",
-          to: [Deno.env.get("CONTACT_TO_EMAIL") || "hello@volynx.world"],
-          reply_to: email,
-          subject: `VOLYNX brief: ${name}`,
-          text: `Name: ${name}\nEmail: ${email}\nProject: ${payload.project_type}\nBudget: ${payload.budget}\nTimeline: ${payload.timeline}\nSource: ${payload.source_path}\n\n${brief}`,
-        }),
-      }).catch((err) => console.error("[contact-form] email failed:", err?.message || err));
+      try {
+        const result = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            from: Deno.env.get("CONTACT_FROM_EMAIL") || "VOLYNX <hello@volynx.world>",
+            to: [Deno.env.get("CONTACT_TO_EMAIL") || "hello@volynx.world"],
+            reply_to: email,
+            subject: `VOLYNX brief: ${name}`,
+            text: `Name: ${name}\nEmail: ${email}\nProject: ${payload.project_type}\nBudget: ${payload.budget}\nTimeline: ${payload.timeline}\nSource: ${payload.source_path}\n\n${brief}`,
+          }),
+          signal: AbortSignal.timeout(4000),
+        });
+        if (!result.ok) {
+          notification = { ...notification, status: "failed", http_status: result.status };
+        } else {
+          const data = await result.json().catch(() => null);
+          const providerId = typeof data?.id === "string" ? data.id : "";
+          notification = {
+            ...notification,
+            status: providerId ? "accepted" : "unknown",
+            http_status: result.status,
+            ...(providerId ? { provider_id: providerId } : {}),
+          };
+        }
+      } catch {
+        // A timeout may occur after provider acceptance. Do not blindly retry.
+        notification = { ...notification, status: "unknown", reason: "transport_or_timeout" };
+      }
+    }
+    try {
+      const { error: statusError } = await supabase
+        .from("contact_submissions")
+        .update({ metadata: { ...payload.metadata, notification } })
+        .eq("id", submissionId)
+        .abortSignal(AbortSignal.timeout(1500));
+      if (statusError) console.error("[contact-form] notification metadata update failed", submissionId);
+    } catch {
+      console.error("[contact-form] notification metadata update failed", submissionId);
+    }
+    // Log only operational state and an opaque record ID; never log customer data or provider secrets.
+    if (notification.status !== "accepted") {
+      console.error("[contact-form] notification not accepted", submissionId, notification.status, notification.http_status ?? "");
+    } else {
+      console.log("[contact-form] notification accepted", submissionId);
     }
 
     return json({ ok: true });
