@@ -91,7 +91,7 @@ function element() {
   assert.equal(localStorage.getItem('volynx_refresh_token'), 'new-refresh');
 }
 
-async function loginWithSettings(settings) {
+async function loginWithSettings(settings, onOAuth = () => ({ error: null })) {
   const ids = ['loginForm', 'email', 'password', 'submitBtn', 'msg', 'googleSignInBtn', 'appleSignInBtn', 'passkeySignInBtn', 'loginAlternativesStatus', 'loginAlternatives'];
   const nodes = Object.fromEntries(ids.map((id) => [id, element()]));
   const localStorage = storage();
@@ -99,7 +99,7 @@ async function loginWithSettings(settings) {
     location: { origin: 'https://volynx.world', href: 'https://volynx.world/login/' },
     PublicKeyCredential: function PublicKeyCredential() {},
     isSecureContext: true,
-    supabase: { createClient: () => ({ auth: { signInWithPasskey() {}, signInWithOAuth() {} } }) },
+    supabase: { createClient: () => ({ auth: { signInWithPasskey() {}, signInWithOAuth: onOAuth } }) },
     VxReturn: { paramPath: () => '', storedPath: () => '', consume() {}, remember() {} },
   };
   const fetch = async (url) => ({
@@ -131,6 +131,35 @@ async function loginWithSettings(settings) {
   assert.equal(nodes.googleSignInBtn.disabled, false);
   assert.equal(nodes.appleSignInBtn.hidden, true);
   assert.equal(nodes.passkeySignInBtn.disabled, false);
+}
+
+{
+  const calls = [];
+  const nodes = await loginWithSettings({ external: { google: true, apple: true } }, (options) => {
+    calls.push(options);
+    return { error: null };
+  });
+  await nodes.googleSignInBtn.dispatch('click');
+  await nodes.googleSignInBtn.dispatch('click');
+  assert.equal(calls.length, 1, 'Repeated clicks must not start competing Google flows');
+  assert.equal(calls[0].provider, 'google');
+  assert.equal(calls[0].options.redirectTo, 'https://volynx.world/auth/oauth/');
+  assert.deepEqual(JSON.parse(JSON.stringify(calls[0].options.queryParams)), { prompt: 'select_account' });
+  await nodes.appleSignInBtn.dispatch('click');
+  assert.equal(calls[1].provider, 'apple');
+  assert.equal(calls[1].options.queryParams, undefined, 'Account picker parameter is Google-specific');
+}
+
+{
+  let calls = 0;
+  const nodes = await loginWithSettings({ external: { google: true } }, () => {
+    calls++;
+    return { error: new Error('Fixture: provider unavailable') };
+  });
+  await nodes.googleSignInBtn.dispatch('click');
+  assert.equal(calls, 1);
+  assert.equal(nodes.googleSignInBtn.disabled, false, 'A failed start must allow a manual retry');
+  assert.match(nodes.loginAlternativesStatus.textContent, /provider unavailable/);
 }
 
 {

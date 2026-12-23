@@ -96,9 +96,11 @@ const structuredData = robots.startsWith("noindex") ? null : {
 
     {structuredData && <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />}
     <!-- Cross-subdomain auth hydration (runs BEFORE the early auth check below) -->
-    <script is:inline src="/js/vx-auth-bridge.js"></script>
+    <script is:inline src="/js/vx-auth-bridge.js?v=session-pair-20261222"></script>
     <!-- Preserve the exact page/task across login and signup. -->
     <script is:inline src="/js/vx-return.js"></script>
+    {(Astro.url.pathname === "/" || Astro.url.pathname.replace(/\/$/, "") === "/login") &&
+      <script is:inline src="/scripts/auth-entry-errors.js?v=20261222"></script>}
     <!-- Remember resumable product work locally and sync it after authentication. -->
     <script is:inline src="/js/vx-continuity.js"></script>
     <script is:inline>

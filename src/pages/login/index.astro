@@ -17,6 +17,21 @@ import { ROUTES } from "../../data/routes";
           <p data-i18n="login2.desc">Sign in to access your tools, projects, and workspace. Pro members unlock the full premium experience with advanced features and higher limits.</p>
         </div>
         <div class="form-card">
+          <div id="oauthEntryError" class="session-expired" role="status" aria-live="polite" hidden>
+            <span class="session-expired__dot" aria-hidden="true"></span>
+            <span data-oauth-error-kind="expired" hidden>
+              <strong><span class="i18n-en">This sign-in attempt expired.</span><span class="i18n-pt">Esta tentativa de acesso expirou.</span></strong>
+              <span class="i18n-en">Choose a sign-in option below to start again. You do not need to reset your password.</span><span class="i18n-pt">Escolha uma opção de login abaixo para começar novamente. Não é necessário redefinir sua senha.</span>
+            </span>
+            <span data-oauth-error-kind="cancelled" hidden>
+              <strong><span class="i18n-en">Sign-in was cancelled.</span><span class="i18n-pt">O acesso foi cancelado.</span></strong>
+              <span class="i18n-en">Choose a sign-in option below when you are ready.</span><span class="i18n-pt">Escolha uma opção de login abaixo quando quiser continuar.</span>
+            </span>
+            <span data-oauth-error-kind="failed" hidden>
+              <strong><span class="i18n-en">Sign-in could not be completed.</span><span class="i18n-pt">Não foi possível concluir o acesso.</span></strong>
+              <span class="i18n-en">Start again using a sign-in option below. If it happens again, contact support.</span><span class="i18n-pt">Comece novamente por uma opção de login abaixo. Se acontecer de novo, entre em contato com o suporte.</span>
+            </span>
+          </div>
           <div id="sessionExpiredKicker" class="session-expired" role="status" aria-live="polite" hidden>
             <span class="session-expired__dot" aria-hidden="true"></span>
             <span><strong data-i18n="login2.expired_title">Session expired.</strong> <span data-i18n="login2.expired_desc">Sign in again to continue where you left off.</span></span>
@@ -109,6 +124,8 @@ import { ROUTES } from "../../data/routes";
     line-height: 1.5;
   }
   .session-expired[hidden] { display: none; }
+  .session-expired [data-oauth-error-kind][hidden] { display: none; }
+  #oauthEntryError strong { display: block; margin-bottom: 4px; }
   .session-expired strong { color: #fff; font-weight: 700; }
   .session-expired__dot {
     flex: 0 0 auto;

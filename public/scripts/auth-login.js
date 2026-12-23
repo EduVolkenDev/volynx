@@ -121,7 +121,10 @@ function createAuthClient(cfg) {
       if (window.VxReturn) window.VxReturn.remember(resolveRedirect());
       const { error } = await authClient.auth.signInWithOAuth({
         provider,
-        options: { redirectTo: `${window.location.origin}/auth/oauth/` },
+        options: {
+          redirectTo: `${window.location.origin}/auth/oauth/`,
+          ...(provider === "google" ? { queryParams: { prompt: "select_account" } } : {}),
+        },
       });
       if (error) throw error;
     } catch (error) {

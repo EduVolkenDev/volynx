@@ -1,8 +1,8 @@
 /*! vx-auth-bridge.js — shares VOLYNX session across volynx.world subdomains.
  * Writes access_token / refresh_token / email to cookies scoped to ".volynx.world"
  * so localStorage state logged on daily.volynx.world is honored on volynx.world,
- * cvitae.volynx.world, etc. On load: if cookies exist and localStorage is empty,
- * restore localStorage from cookies. On login/logout: call VxAuthBridge.sync()
+ * cvitae.volynx.world, etc. On load: a complete shared session replaces the
+ * local snapshot, including stale sessions from an earlier login. On login/logout: call VxAuthBridge.sync()
  * or VxAuthBridge.clear().
  *
  * This script MUST load before any other auth-dependent script.
@@ -37,11 +37,32 @@
     } catch (_) { return ''; }
   }
 
+  function localSnapshot() {
+    try {
+      return KEYS.map(function (key) { return localStorage.getItem(key) || ''; });
+    } catch (_) { return null; }
+  }
+
+  function sharedSnapshot() { return KEYS.map(readCookie); }
+
   function sync() {
-    KEYS.forEach(function (k) {
-      var v = localStorage.getItem(k);
-      if (v) writeCookie(k, v);
+    var values = localSnapshot();
+    // Never publish half a session or retain another account's email label.
+    if (!values || !values[0] || !values[1]) return false;
+    KEYS.forEach(function (key, index) {
+      if (values[index]) writeCookie(key, values[index]);
+      else deleteCookie(key);
     });
+    notifySessionChange();
+    return true;
+  }
+
+  // The browser storage event only notifies other documents, not this tab.
+  // Send no credentials or identity data with the local lifecycle signal.
+  function notifySessionChange() {
+    if (typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+      window.dispatchEvent(new CustomEvent('vx:session-changed'));
+    }
   }
 
   function persistSession(session, email) {
@@ -67,42 +88,52 @@
       deleteCookie(k);
     });
     try { localStorage.removeItem('volynx_session'); } catch (_) {}
+    notifySessionChange();
   }
 
-  // Hydrate localStorage from cookies if missing (cross-subdomain restore)
+  // The complete shared pair is the cross-product source on page load.
+  // Import together: never combine one product's access token with another
+  // session's refresh token or keep identity metadata from the previous login.
   function hydrate() {
-    var hydrated = false;
-    KEYS.forEach(function (k) {
-      if (localStorage.getItem(k)) return;
-      var c = readCookie(k);
-      if (c) { try { localStorage.setItem(k, c); hydrated = true; } catch (_) {} }
-    });
-    // Rebuild minimal volynx_session if we hydrated tokens but session is missing
-    if (hydrated && !localStorage.getItem('volynx_session')) {
-      var at = localStorage.getItem('volynx_access_token') || '';
-      var rt = localStorage.getItem('volynx_refresh_token') || '';
-      var em = localStorage.getItem('volynx_user_email') || '';
-      if (at || rt) {
-        try {
-          localStorage.setItem('volynx_session', JSON.stringify({
-            access_token: at, refresh_token: rt, user: em ? { email: em } : null
-          }));
-        } catch (_) {}
-      }
+    var shared = sharedSnapshot();
+    if (!shared[0] || !shared[1]) return false;
+    var local = localSnapshot();
+    try {
+      var session = JSON.parse(localStorage.getItem('volynx_session') || 'null');
+      if (local && shared.every(function (value, index) { return value === local[index]; }) &&
+          session && session.access_token === shared[0] && session.refresh_token === shared[1]) return false;
+    } catch (_) {}
+    try {
+      KEYS.forEach(function (key, index) { localStorage.setItem(key, shared[index]); });
+      localStorage.setItem('volynx_session', JSON.stringify({
+        access_token: shared[0], refresh_token: shared[1],
+        user: shared[2] ? { email: shared[2] } : null
+      }));
+    } catch (_) {
+      // A failed local write must not leave a mixed pair or roll shared state back.
+      KEYS.concat('volynx_session').forEach(function (key) {
+        try { localStorage.removeItem(key); } catch (_) {}
+      });
+      return false;
     }
-    return hydrated;
+    notifySessionChange();
+    return true;
   }
 
-  hydrate();
-  // Mirror any localStorage writes that happened before this script loaded
-  sync();
+  var sharedOnLoad = sharedSnapshot();
+  if (sharedOnLoad[0] && sharedOnLoad[1]) hydrate();
+  // Migrate legacy local sign-ins only when no shared pair is being written.
+  // In particular, do not publish stale local credentials over partial cookies.
+  else if (!sharedOnLoad[0] && !sharedOnLoad[1]) sync();
 
   // Cross-tab sync within the same origin (storage event)
   try {
     window.addEventListener('storage', function (e) {
       if (!e || !e.key || KEYS.indexOf(e.key) === -1) return;
-      if (e.newValue) writeCookie(e.key, e.newValue);
-      else deleteCookie(e.key);
+      var values = localSnapshot();
+      if (!values) return;
+      if (!values[0] && !values[1]) clear();
+      else sync();
     });
   } catch (_) {}
 
