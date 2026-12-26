@@ -7,9 +7,9 @@ import { ROUTES } from "../../data/routes";
 const landingBriefHref = "#quote";
 const contactFallbackHref = `${ROUTES.contact}?product=services&intent=landing-express#contactForm`;
 const portfolio = [
-  { name: "Pratti Beautê", slug: "pratti", logo: "/assets/portfolio-showcase/pratti-gold-final-landing.webp", mark: null, cover: "/assets/portfolio-showcase/pratti-cover.webp", href: "https://eduardovolken.com/work/pratti-beaute/", labelEn: "Beauty & services", labelPt: "Beleza e serviços", en: "An editorial brand presence with clear paths for services, bookings and education.", pt: "Uma presença de marca editorial com caminhos claros para serviços, agendamentos e educação." },
-  { name: "Palavras do Universo", slug: "pdu", logo: "/assets/portfolio-showcase/new-palavrasuniverso-logo.webp", mark: null, cover: "/assets/portfolio-showcase/pdu-cover.webp", href: "https://eduardovolken.com/work/palavras-do-universo/", labelEn: "Digital product", labelPt: "Produto digital", en: "A distinctive visual identity and a guided experience designed around personal discovery.", pt: "Uma identidade visual marcante e uma experiência guiada de descoberta pessoal." },
-  { name: "VOLYNX", slug: "volynx", logo: "/assets/wordmark-dark-trimmed.webp", mark: "/assets/V.webp", cover: "/assets/portfolio-showcase/volynx-cover.webp", href: "https://eduardovolken.com/work/volynx/", labelEn: "Digital ecosystem", labelPt: "Ecossistema digital", en: "A connected platform that brings products, tools and commercial journeys together.", pt: "Uma plataforma integrada que reúne produtos, ferramentas e jornadas comerciais." },
+  { name: "Pratti Beautê", slug: "pratti", logo: "/assets/portfolio-showcase/pratti-gold-final-landing.webp", mark: null, cover: "/assets/portfolio-showcase/pratti-cover.webp", hrefPt: "https://eduardovolken.com/work/pratti-beaute/", hrefEn: "https://eduardovolken.com/en/work/pratti-beaute/", labelEn: "Beauty & services", labelPt: "Beleza e serviços", en: "An editorial brand presence with clear paths for services, bookings and education.", pt: "Uma presença de marca editorial com caminhos claros para serviços, agendamentos e educação." },
+  { name: "Palavras do Universo", slug: "pdu", logo: "/assets/portfolio-showcase/new-palavrasuniverso-logo.webp", mark: null, cover: "/assets/portfolio-showcase/pdu-cover.webp", hrefPt: "https://eduardovolken.com/work/palavras-do-universo/", hrefEn: "https://eduardovolken.com/en/work/palavras-do-universo/", labelEn: "Digital product", labelPt: "Produto digital", en: "A distinctive visual identity and a guided experience designed around personal discovery.", pt: "Uma identidade visual marcante e uma experiência guiada de descoberta pessoal." },
+  { name: "VOLYNX", slug: "volynx", logo: "/assets/wordmark-dark-trimmed.webp", mark: "/assets/V.webp", cover: "/assets/portfolio-showcase/volynx-cover.webp", hrefPt: "https://eduardovolken.com/work/volynx/", hrefEn: "https://eduardovolken.com/en/work/volynx/", labelEn: "Digital ecosystem", labelPt: "Ecossistema digital", en: "A connected platform that brings products, tools and commercial journeys together.", pt: "Uma plataforma integrada que reúne produtos, ferramentas e jornadas comerciais." },
 ] as const;
 ---
 
@@ -73,7 +73,7 @@ const portfolio = [
       <div class="shell lx-work-grid">
         {portfolio.map((project) => (
           <article class="panel lx-work-card">
-            <a class:list={["lx-work-image", `lx-work-image--${project.slug}`]} href={project.href} target="_blank" rel="noopener noreferrer" aria-label={project.name} data-analytics-event="landing_express_portfolio">
+            <a class:list={["lx-work-image", `lx-work-image--${project.slug}`]} href={project.hrefEn} data-href-en={project.hrefEn} data-href-pt={project.hrefPt} target="_blank" rel="noopener noreferrer" aria-label={project.name} data-analytics-event="landing_express_portfolio">
               <img class="lx-work-cover" src={project.cover} alt="" loading="lazy" decoding="async" />
               <span class="lx-work-brand" aria-hidden="true">
                 {project.mark && <img class="lx-work-brand-mark" src={project.mark} alt="" loading="lazy" decoding="async" />}
@@ -84,7 +84,7 @@ const portfolio = [
               <span class="eyebrow"><span class="i18n-en">{project.labelEn}</span><span class="i18n-pt">{project.labelPt}</span></span>
               <h3>{project.name}</h3>
               <p><span class="i18n-en">{project.en}</span><span class="i18n-pt">{project.pt}</span></p>
-              <a href={project.href} target="_blank" rel="noopener noreferrer" class="lx-work-link" data-analytics-event="landing_express_portfolio"><span class="i18n-en">Explore project ↗</span><span class="i18n-pt">Conhecer projeto ↗</span></a>
+              <a href={project.hrefEn} data-href-en={project.hrefEn} data-href-pt={project.hrefPt} target="_blank" rel="noopener noreferrer" class="lx-work-link" data-analytics-event="landing_express_portfolio"><span class="i18n-en">Explore project ↗</span><span class="i18n-pt">Conhecer projeto ↗</span></a>
             </div>
           </article>
         ))}
@@ -352,6 +352,17 @@ const portfolio = [
 
 <script is:inline>
   (function () {
+    function syncPortfolioLinks() {
+      var pt = document.documentElement.lang.toLowerCase().indexOf("pt") === 0;
+      document.querySelectorAll(".lx-work-card a[data-href-en][data-href-pt]").forEach(function (link) {
+        link.href = pt ? link.dataset.hrefPt : link.dataset.hrefEn;
+      });
+    }
+    syncPortfolioLinks();
+    new MutationObserver(syncPortfolioLinks).observe(document.documentElement, {
+      attributes: true, attributeFilter: ["lang"]
+    });
+
     var source = new URLSearchParams(window.location.search);
     var campaignKeys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'utm_id'];
     var campaign = new URLSearchParams();
