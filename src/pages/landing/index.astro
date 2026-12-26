@@ -129,7 +129,8 @@ const portfolio = [
 
     <section class="page-section lx-faq-section">
       <div class="shell grid-2 lx-faq-grid">
-        <div class="section-head"><img class="lx-faq-icon" src="/assets/landing-express/landing-express-icon3.webp" alt="" width="2132" height="2132" loading="lazy" decoding="async" /><span class="eyebrow"><span class="i18n-en">Before you start</span><span class="i18n-pt">Antes de começar</span></span><h2><span class="i18n-en">Questions before you start?</span><span class="i18n-pt">Dúvidas antes de começar?</span></h2></div>
+        <div class="section-head"><span class="eyebrow"><span class="i18n-en">Before you start</span><span class="i18n-pt">Antes de começar</span></span><h2><span class="i18n-en">Questions before you start?</span><span class="i18n-pt">Dúvidas antes de começar?</span></h2></div>
+        <img class="lx-faq-icon" src="/assets/landing-express/landing-express-icon3.webp" alt="" width="2132" height="2132" loading="lazy" decoding="async" />
         <div class="lx-faq-list">
           <details open><summary><span class="i18n-en">How is the final price determined?</span><span class="i18n-pt">Como é definido o preço final?</span></summary><p><span class="i18n-en">The final quote depends on your one-page scope, additional services and selected currency. We confirm the scope and price before work begins.</span><span class="i18n-pt">O orçamento final depende do escopo de uma página, dos serviços adicionais e da moeda selecionada. Confirmamos escopo e preço antes do início.</span></p></details>
           <details><summary><span class="i18n-en">Can you work with my existing brand?</span><span class="i18n-pt">Vocês conseguem trabalhar com minha marca atual?</span></summary><p><span class="i18n-en">Yes. We can work with existing assets or add a compact visual direction when the page needs more cohesion.</span><span class="i18n-pt">Sim. Podemos trabalhar com seus ativos atuais ou criar uma direção visual compacta quando a página precisar de mais coesão.</span></p></details>
@@ -223,9 +224,10 @@ const portfolio = [
   .lx-price { font-size: clamp(2.4rem, 5vw, 4.2rem); line-height: 1; color: var(--cyan, #8bfaf0); }
   .lx-price-card p { margin: 0; color: var(--muted, rgba(209,215,230,.74)); line-height: 1.6; }
   .lx-price-card .button { justify-self: start; }
-  .lx-faq-grid { align-items: start; }
-  .lx-faq-icon { display: block; width: min(100%, 240px); aspect-ratio: 1; height: auto; margin: 0 0 12px; object-fit: contain; filter: drop-shadow(0 18px 26px rgba(0,0,0,.38)); }
-  .lx-faq-list { display: grid; gap: 10px; }
+  .lx-faq-grid { grid-template-areas: 'head' 'art' 'list'; row-gap: 16px; align-items: start; }
+  .lx-faq-grid > .section-head { grid-area: head; margin: 0; }
+  .lx-faq-icon { grid-area: art; justify-self: center; display: block; width: min(100%, 240px); aspect-ratio: 1; height: auto; margin: 0; object-fit: contain; filter: drop-shadow(0 18px 26px rgba(0,0,0,.38)); }
+  .lx-faq-list { grid-area: list; display: grid; gap: 10px; }
   .lx-faq-list details { border: 1px solid rgba(255,255,255,.09); border-radius: 16px; padding: 0 18px; background: rgba(255,255,255,.035); }
   .lx-faq-list details[open] { border-color: rgba(139,250,240,.22); background: rgba(139,250,240,.045); }
   .lx-faq-list summary { position: relative; cursor: pointer; list-style: none; padding: 17px 26px 17px 0; font-weight: 650; }
@@ -255,17 +257,18 @@ const portfolio = [
     .lx-orbit--one { height: 170px; }
     .lx-orbit--two { height: 130px; }
     .lx-process-card { min-height: 235px; }
-    .lx-faq-icon { width: 150px; margin: 0 0 12px; }
+    .lx-faq-icon { width: 150px; margin: 0; }
     .lx-final-cta-icon { right: -30px; bottom: -28px; width: 142px; height: auto; transform: rotate(12deg); opacity: .5; }
     .lx-price-card .button { width: 100%; text-align: center; }
   }
   @media (min-width: 768px) {
     .lx-feature-icon { width: min(100%, 400px); height: 350px; margin: -30px auto -50px; }
     .lx-feature-card h3 { margin-top: 54px; }
-    .lx-faq-icon { width: min(100%, 600px); transform: translateY(-60px) translateX(30px); }
+    .lx-faq-grid { grid-template-areas: 'art head' 'art list'; grid-template-rows: auto 1fr; }
+    .lx-faq-icon { justify-self: start; width: min(100%, 600px); margin: 0 0 -60px; transform: translateY(-60px) translateX(30px); }
   }
   @media (min-width: 1280px) {
-    .lx-faq-icon { transform: translateY(-120px) translateX(30px); }
+    .lx-faq-icon { margin-bottom: -120px; transform: translateY(-120px) translateX(30px); }
   }
   main .section-head h2 {
     font-family: inherit;
@@ -317,7 +320,8 @@ const portfolio = [
   .lx-work-copy p { margin: 0 0 8px; color: var(--muted); line-height: 1.65; font-size: .94rem; }
   .lx-work-link { color: #f6e1a6; font-weight: 650; margin-top: auto; width: fit-content; }
   .lx-work-note { font-size: .82rem; color: var(--muted); margin-top: 16px; }
-  .lx-quote-panel { display: grid; grid-template-columns: minmax(0,.78fr) minmax(0,1.22fr); align-items: start; gap: clamp(28px, 5vw, 72px); padding: clamp(24px, 5vw, 62px); background: radial-gradient(ellipse at 0 0, rgba(231,208,151,.10), transparent 56%), linear-gradient(135deg, #181d26, #0c111b); border-color: rgba(231,208,151,.30); }
+  .lx-quote-panel { display: grid; grid-template-columns: minmax(0,.78fr) minmax(0,1.22fr); align-items: stretch; overflow: hidden; gap: clamp(28px, 5vw, 72px); padding: clamp(24px, 5vw, 62px); background: radial-gradient(ellipse at 0 0, rgba(231,208,151,.10), transparent 56%), linear-gradient(135deg, #181d26, #0c111b); border-color: rgba(231,208,151,.30); }
+  .lx-quote-intro { position: relative; isolation: isolate; }
   .lx-quote-intro h2 { margin: 16px 0; font-size: clamp(2rem, 4vw, 3.55rem); letter-spacing: -.04em; line-height: 1.1; }
   .lx-quote-intro > p { color: var(--muted); line-height: 1.65; margin: 0 0 22px; }
   .lx-quote-facts { display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0 0 20px; }
@@ -325,7 +329,7 @@ const portfolio = [
   .lx-quote-facts strong { color: #f6e1a6; font-size: 1.35rem; }
   .lx-quote-facts span { color: var(--muted); font-size: .78rem; }
   .lx-quote-next { font-size: .9rem; }
-  .lx-quote-icon { width: min(100%, 260px); height: auto; display: block; margin: 0 auto; }
+  .lx-quote-icon { position: absolute; z-index: -1; inset: auto 0 0; width: min(100%, 459px); height: auto; margin: auto; display: block; transform: translateY(-20px); opacity: .19; pointer-events: none; }
   .lx-brief-form { display: grid; gap: 16px; }
   .lx-form-row { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
   .lx-brief-form label { display: grid; min-width: 0; gap: 8px; font-size: .89rem; color: #ece9e4; font-weight: 600; }
