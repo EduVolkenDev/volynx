@@ -125,3 +125,14 @@ Domínios e security claims têm contrato, mas ainda não possuem persistência 
 4. Fazer revisão de migração sobre schema de staging e só então propor aplicação remota/deploy mediante aprovação.
 
 Referências técnicas consultadas: [PostgreSQL 17 — Row Security](https://www.postgresql.org/docs/17/ddl-rowsecurity.html), [Supabase — Securing your API](https://supabase.com/docs/guides/api/securing-your-api), [Supabase — RLS](https://supabase.com/docs/guides/database/postgres/row-level-security).
+
+
+## Revalidação independente — 2027-01-02
+
+No commit `bf31d877ddb8ccdb2e97241f417c1446b10d1e06`, a suíte SQL e de observações voltou a passar: **66/66**, sem testes ignorados, em PostgreSQL 17 descartável, sem rede ou portas publicadas. O container foi removido ao terminar. Inclui isolamento entre clientes/organizações, negação de dados internos, revogação de membros, integridade de referências e rejeição de estado operacional sem evidência.
+
+A suíte opt-in `server/cloud-console/local-e2e.test.ts` passou **4/4** com Auth e PostgREST reais de uma stack Supabase temporária local. Foram aplicados somente o DDL Core sem seed demonstrativo e o DDL do Console. As contas eram sintéticas locais. Foram verificados login/sessão, catálogo restrito, Overview 404 entre clientes/organizações, negação de `commit_sha` pela Data API e revogação imediata na próxima leitura usando o mesmo JWT. A stack foi desligada e seus volumes descartados após o teste.
+
+A suíte geral da aplicação passou 30 testes; os quatro opt-in inicialmente ignorados foram executados separadamente como descrito acima. Nenhuma alteração de schema remoto, usuário remoto, credencial de produção ou cobrança foi realizada.
+
+Esses resultados comprovam o comportamento local; **não comprovam o caminho hospedado com dois clientes populados**. Esse teste continua necessário antes de liberar a operação do Console ou concluir a tarefa de hospedagem. Cloudflare Access deve permanecer ativo; este registro não autoriza contornar essa proteção nem transformar a galeria de preview em prova de isolamento real.
